@@ -143,6 +143,31 @@ button.dia b{display:block;font-size:13px}button.dia span{display:block}button.d
 .modal{max-height:82vh;overflow:auto}
 .login h1{font-family:Fraunces,Georgia,serif;font-weight:600}
 .login{max-width:430px;margin:50px auto;text-align:center}.login form{text-align:left}
+/* notas de 0 a 10 */
+input.nt{width:58px;min-height:40px;text-align:center;font:800 17px Inter,sans-serif;border-radius:10px;border:2px solid hsl(calc(var(--n,5)*12) 68% 46%);background:hsl(calc(var(--n,5)*12) 68% 46% / .16);color:var(--ink);padding:0 4px;-moz-appearance:textfield;flex:none}
+input.nt::-webkit-outer-spin-button,input.nt::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input.nt.vacia{border:2px dashed var(--line);background:var(--inp)}input.nt.sm{width:70px;min-height:34px;font-size:15px}input.nt:disabled{opacity:.7}
+.nbox{display:inline-flex;align-items:center;justify-content:center;width:58px;min-height:40px;flex:none;font:800 17px Inter,sans-serif;border-radius:10px;border:2px solid hsl(calc(var(--n,5)*12) 68% 46%);background:hsl(calc(var(--n,5)*12) 68% 46% / .16);color:var(--ink)}
+.nbox.vacia{border:2px dashed var(--line);background:var(--inp);color:var(--mut)}
+.rr{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:3px 0}.rr .rol{min-width:90px}.rol-det{margin:6px 0 2px 8px;padding-left:8px;border-left:3px solid var(--line)}
+.ac{margin:4px 0 8px}.ac small{display:block;margin-bottom:2px}.ac .gq{display:inline-block;margin-left:4px;padding:0 7px;border-radius:999px;border:1px solid var(--line);font-size:11px;font-weight:600;color:var(--ink)}select.es{min-height:36px;font-size:13px;max-width:190px;width:auto}
+input.itx{min-height:34px;font-size:13px;flex:1;min-width:150px;width:auto}
+.chk{display:flex;flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-weight:500;margin:4px 0 8px}.chk input{width:auto;min-height:0}
+.leyenda summary{cursor:pointer;font-weight:600;color:var(--gold)}.ley-txt{font-size:13.5px;line-height:1.5;margin-top:8px}.ley-txt p{margin:0 0 8px}
+table.comp .rr{gap:8px;margin:2px 0}table.comp .rr .peq{line-height:1.25}
+table.comp th:last-child,table.comp td:last-child{background:color-mix(in srgb,var(--gold) 13%,var(--card));border-left:3px solid var(--gold);text-align:center}
+table.comp th:last-child{color:var(--ink);font-weight:800}table.comp td:last-child .nota{color:var(--ink)!important;font-weight:800}
+.ntot{display:flex;flex-direction:column;align-items:center;gap:2px}.ntot .peq{text-align:center}
+@media(max-width:700px){
+  table.rt{display:block;border:0}table.rt thead{display:none}table.rt tbody{display:block}
+  table.rt tr{display:block;margin:0 0 10px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:0 1px 5px rgba(0,0,0,.18)}
+  table.rt td{display:block;width:auto!important;padding:5px 0;border:0}
+  table.rt td[data-l]:not(:empty)::before{content:attr(data-l);display:block;font:700 10.5px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:2px}
+  table.comp td:last-child{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:6px;border-left:0;border-radius:10px;padding:6px 10px!important;margin-top:4px}
+  table.comp td:last-child::before{margin:0!important;text-align:left}
+  table.comp td:last-child .ntot{display:contents}table.comp td:last-child .ntot .nota{grid-column:2}table.comp td:last-child .ntot .peq{grid-column:3;text-align:right}
+  .card.scroll:has(table.rt){background:transparent;border:0;padding:0;box-shadow:none;overflow:visible}
+}
 @media print{body{background:#fff;color:#000}.curtain,.noprint{display:none!important}.card{background:#fff;border-color:#999}.muted,th{color:#444}}
 </style>
 </head>
@@ -157,6 +182,15 @@ document.body.classList.toggle('dark',localStorage.getItem('aed_theme')==='d');
 if(!window.supabase){document.getElementById('app').innerHTML='<div class="card"><b>No se pudo cargar la librería de Supabase.</b><p class="muted">Un bloqueador de contenido o la red lo impide. Prueba en una ventana privada o con otra conexión.</p></div>';throw new Error('Supabase no cargó')}
 /*<calc>*/
 const COLORES=['verde','lima','amarillo','naranja','rojo'];
+/* Notas de 0 a 10 (enteras) para roles y proyectos. El color se guarda como reflejo de la nota.
+   Las notas antiguas, que solo tienen color, se leen con la rúbrica (verde 10, lima 8, amarillo 6, naranja 4, rojo 2). */
+const notaDe=(p,v)=>{if(!v)return null;if(v.nota!==null&&v.nota!==undefined&&v.nota!=='')return Number(v.nota);const c=v.color,rb=reglas(p).rubrica;return c&&rb[c]!==undefined?Number(rb[c]):null};
+const colorDeNota=n=>n>=9?'verde':n>=7?'lima':n>=5?'amarillo':n>=3?'naranja':'rojo';
+const parseNota=v=>{const t=String(v??'').trim().replace(',','.');if(t==='')return '';const n=Number(t);return Number.isFinite(n)?Math.max(0,Math.min(10,Math.round(n))):NaN};
+const notaIn=(n,act,extra,off)=>{const v=n===null||n===undefined;return `<input class="nt ${v?'vacia':''}" type="number" inputmode="numeric" min="0" max="10" step="1" value="${v?'':n}" data-chg="${act}" ${extra||''} ${off?'disabled':''} style="--n:${v?5:n}" aria-label="Nota de 0 a 10" placeholder="–">`};
+const nbox=v=>v===null||v===undefined?'<span class="nbox vacia">–</span>':`<span class="nbox" style="--n:${v}">${fmt(v)}</span>`;
+const MOTIVOS_SC=['Festivo','Huelga','Profesor ausente (con guardia)','Actividad extraescolar o viaje','Actividad del centro','Otro'];
+const optsMotivoSC=cur=>MOTIVOS_SC.map(m=>`<option value="${m}" ${cur===m?'selected':''}>${m}</option>`).join('')+(cur&&!MOTIVOS_SC.includes(cur)?`<option selected>${esc(cur)}</option>`:'');
 const MOTIVOS_DEF=[['Uso del móvil','dia'],['Habla durante las explicaciones o los ensayos','dia'],['Interrumpe o molesta a los compañeros','dia'],['Falta de respeto a compañeros o profesorado','ambos'],['No realiza la tarea asignada','ambos'],['Se ausenta de su tarea o de su grupo','dia'],['Pierde el tiempo','dia'],['No atiende a las indicaciones','dia'],['No colabora con su equipo','ambos'],['No trae el material','dia'],['No se sabe el texto, la coreografía o su parte','rol'],['No cumple los plazos o las tareas de su rol','rol'],['Uso inadecuado del material o del espacio','ambos'],['Llega tarde','dia'],['Llamada de atención reiterada','ambos']].map(([n,a])=>({n,a}));
 const HOJA_DEF={verde:'Excelente. Participa con iniciativa, atiende, cumple su tarea y ayuda al grupo.',lima:'Muy bien. Trabaja con constancia y colabora; algún despiste puntual.',amarillo:'Suficiente. Cumple lo básico, pero necesita recordatorios o se despista con frecuencia.',naranja:'Hay que mejorar. Trabaja poco o interrumpe parte de la sesión. Se anota el motivo.',rojo:'Insuficiente. Apenas trabaja o dificulta el trabajo del grupo durante la sesión. Se anota el motivo.'};
 const NOMBRE_COLOR={verde:'Verde',lima:'Lima',amarillo:'Amarillo',naranja:'Naranja',rojo:'Rojo'};
@@ -193,9 +227,12 @@ const evCerrada=(p,e)=>DB.cierres.some(c=>c.curso_id===p.id&&Number(c.evaluacion
 function valEvento(p,e,a){
   const r=reglas(p),x=DB.resultados.find(q=>q.proyecto_id===e.id&&q.alumno_id===a.id),es=x?x.estado:'participa',eq=x&&x.equipo_id?DB.equipos.find(q=>q.id===x.equipo_id):null,eqN=eq?eq.nombre:'';
   if(es==='falta'||es==='noaplica')return {v:0,falta:true,eqN};
-  if(es==='falta_j'){const m=x.valor_manual;return (m===null||m===undefined||m==='')?{v:null,faltaJ:true,sinValor:true,eqN}:{v:Number(m),faltaJ:true,eqN}}
+  if(es==='falta_j'){const m=x.valor_manual,gq=eq?notaDe(p,eq):null,g=gq!==null?gq:notaDe(p,e);return (m===null||m===undefined||m==='')?{v:null,faltaJ:true,sinValor:true,g,eqN}:{v:Number(m),faltaJ:true,g,eqN}}
   if(COLORES.includes(es))return {v:Number(r.rubrica[es]),c:es,eqN};
-  const g=eq&&COLORES.includes(eq.color)?eq.color:e.color;return g&&COLORES.includes(g)?{v:Number(r.rubrica[g]),c:g,eqN}:{v:null,sinNota:true,eqN};
+  /* nota de grupo: la de su grupo si la tiene; si no, la general del proyecto */
+  const gq=eq?notaDe(p,eq):null,g=gq!==null?gq:notaDe(p,e);
+  if(es==='penalizado')return g===null?{v:null,sinNota:true,pen:true,eqN}:{v:g/2,c:colorDeNota(g/2),pen:true,g,eqN};
+  return g!==null?{v:g,c:colorDeNota(g),g,eqN}:{v:null,sinNota:true,eqN};
 }
 function calcActuacion(p,a,ev){
   const evs=DB.proyectos.filter(e=>e.curso_id===p.id&&Number(e.evaluacion)===ev);let sw=0,sv=0;
@@ -204,9 +241,9 @@ function calcActuacion(p,a,ev){
 }
 function calcEval(p,a,ev){
   const r=reglas(p);
-  const ses=DB.sesiones.filter(s=>s.curso_id===p.id&&s.evaluacion===ev&&cerrDia(s)&&!s.sin_clase);
+  const ses=DB.sesiones.filter(s=>s.curso_id===p.id&&s.evaluacion===ev&&cerrDia(s)&&!s.sin_clase&&!s.no_eval);
   const pd=Math.max(0,Math.min(100,Number(r.peso_diaria)))/100,pr=1-pd;
-  const roles=DB.asignaciones.filter(x=>x.alumno_id===a.id&&asgEvs(x).includes(ev)).map(x=>{const ro=DB.roles.find(q=>q.id===x.rol_id)||{};const ad=x.valor_adaptado!==null&&x.valor_adaptado!==undefined;const va=valEf(a.id,x.rol_id,ev);return {nombre:ro.nombre||'(rol borrado)',rolId:x.rol_id,valor:Number(ad?x.valor_adaptado:(ro['v'+ev]||0))*Number(x.factor??1),adaptado:ad,val:va?va.color:null,dias:0}});
+  const roles=DB.asignaciones.filter(x=>x.alumno_id===a.id&&asgEvs(x).includes(ev)).map(x=>{const ro=DB.roles.find(q=>q.id===x.rol_id)||{};const ad=x.valor_adaptado!==null&&x.valor_adaptado!==undefined;const va=valEf(a.id,x.rol_id,ev);return {nombre:ro.nombre||'(rol borrado)',rolId:x.rol_id,valor:Number(ad?x.valor_adaptado:(ro['v'+ev]||0))*Number(x.factor??1),adaptado:ad,val:va?va.color:null,vn:va?notaDe(p,va):null,dias:0}});
   let sum=0,n=0,fsj=0,fsjW=0,fj=0;const Dr={};roles.forEach(x=>Dr[x.rolId]=0);
   ses.forEach(s=>{
     const w=Number(s.peso??1);
@@ -218,15 +255,15 @@ function calcEval(p,a,ev){
   });
   const media=n?sum/n:10;
   const base=roles.reduce((t,x)=>t+x.valor,0);
-  const bruto=roles.reduce((t,x)=>{const d=n?Dr[x.rolId]/n:x.valor;return t+(x.val?pd*d+pr*x.valor*Number(r.rubrica[x.val])/10:d)},0);
+  const bruto=roles.reduce((t,x)=>{const d=n?Dr[x.rolId]/n:x.valor;return t+(x.vn!==null?pd*d+pr*x.valor*x.vn/10:d)},0);
   const pen=fsjW*r.falta_sj_resta+penalJust(fj,r);
   const real=Math.max(0,bruto-pen);
-  const dSum=roles.reduce((t,x)=>t+(n?Dr[x.rolId]/n:x.valor),0),rSum=roles.reduce((t,x)=>t+(x.val?x.valor*Number(r.rubrica[x.val])/10:0),0),pendV=roles.filter(x=>!x.val).length;
+  const dSum=roles.reduce((t,x)=>t+(n?Dr[x.rolId]/n:x.valor),0),rSum=roles.reduce((t,x)=>t+(x.vn!==null?x.valor*x.vn/10:0),0),pendV=roles.filter(x=>x.vn===null).length;
   const diaScore=ses.length?Math.min(10,Math.max(0,(pendV?bruto:dSum)-pen)):null,rolScore=roles.length&&!pendV?Math.min(10,rSum):null;
   const clase=ses.length?Math.min(10,real):null;
   const ac=calcActuacion(p,a,ev),cerrada=evCerrada(p,ev),wA=Math.max(0,Math.min(100,Number(r.peso_actuacion)))/100;
   let nota=clase;if(clase!==null&&cerrada&&ac.nota!==null)nota=Math.min(10,(1-wA)*clase+wA*ac.nota);
-  return {diaScore,rolScore,ses:ses.length,media,base,bruto,pen,real,clase,act:ac.nota,actItems:ac.items,wA,cerrada,pendVal:roles.filter(x=>!x.val).length,nota,fsj,fj,roles};
+  return {diaScore,rolScore,ses:ses.length,media,base,bruto,pen,real,clase,act:ac.nota,actItems:ac.items,wA,cerrada,pendVal:roles.filter(x=>x.vn===null).length,nota,fsj,fj,roles};
 }
 function calcFinal(p,a){
   const r=reglas(p),ev=[1,2,3].map(e=>calcEval(p,a,e));
@@ -278,6 +315,11 @@ const rolesDe=p=>DB.roles.filter(r=>r.curso_id===p.id).sort((x,y)=>x.orden-y.ord
 function toast(m,ms=3500){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',ms)}
 function fail(e){console.warn(e);const m=String(e.message||e);toast(/Load failed|Failed to fetch|NetworkError/i.test(m)?'No hay conexión con Supabase. Si usas Safari, prueba en ventana privada o desactiva extensiones y bloqueadores para esta web.':/column|schema cache|does not exist/i.test(m)?'Revisa que has ejecutado aed_supabase.sql en Supabase ('+m+')':'No se pudo guardar: '+m,9000)}
 async function ins(k,rows){const arr=Array.isArray(rows)?rows:[rows];arr.forEach(x=>x.id=x.id||uid());const {error}=await sb.from(TBL[k]).insert(arr);if(error){fail(error);return null}DB[k].push(...arr);return arr}
+/* guarda la nota (0-10) de un proyecto o de un grupo; el color queda como reflejo */
+async function guardaNota(k,obj,el,ev){const p=P();if(ev&&evCerrada(p,ev)){toast('Evaluación cerrada: pulsa Reabrir para cambiar la nota.');return render()}
+  const n=parseNota(el.value);if(Number.isNaN(n))return render();
+  const patch=n===''?{nota:null,color:null}:{nota:n,color:colorDeNota(n)};if(patch.nota===(obj.nota??null)&&patch.color===(obj.color??null))return render();
+  await upd(k,obj.id,patch);render()}
 async function upd(k,id,patch){const {error}=await sb.from(TBL[k]).update(patch).eq('id',id);if(error){fail(error);return false}Object.assign(DB[k].find(x=>x.id===id),patch);return true}
 async function del(k,id){const {error}=await sb.from(TBL[k]).delete().eq('id',id);if(error){fail(error);return false}DB[k]=DB[k].filter(x=>x.id!==id);return true}
 async function loadData(){
@@ -338,7 +380,12 @@ function pintaBarra(){
   ${p?`<button class="${view.tab==='conf'?'on':''}" data-act="tab" data-v="conf">Configuración</button>`:''}
   ${p?`<button class="ico" data-act="buscar" aria-label="Buscar alumno" title="Buscar alumno (⌘K)">${IC.lupa}</button>`:''}<button class="ico" data-act="tema" aria-label="Cambiar entre modo claro y oscuro" title="${light?'Pasar a modo oscuro':'Pasar a modo claro'}">${light?MOON:SUN}</button><button data-act="logout">Salir</button></nav></div>`;
 }
+/* Mientras se procesa un cambio (p. ej. al salir de una casilla con el tabulador), el repintado espera a que el cursor
+   llegue a la casilla siguiente; así se pueden escribir notas seguidas sin volver a pulsar. */
+let DIFERIR=false,RENDER_T=null;
 function render(){
+  if(DIFERIR){if(!RENDER_T)RENDER_T=setTimeout(()=>{RENDER_T=null;render()},0);return}
+  if(RENDER_T){clearTimeout(RENDER_T);RENDER_T=null}
   if(!auth.user)return renderLogin();
   const y=window.scrollY;pintaBarra();const p=P();let h='';
   if(view.tab!=='home'&&!p)view.tab='home';
@@ -351,7 +398,10 @@ function render(){
   else if(view.tab==='stats')h=vStats(p);
   else if(view.tab==='conf')h=vConf(p);
   h+=overlays(p);const pr=document.querySelector('.panel-roles'),pst=pr?pr.scrollTop:0;
-  $('#app').innerHTML=h;window.scrollTo(0,y);const np=document.querySelector('.panel-roles');if(np)np.scrollTop=pst;
+  /* si el cursor está en una casilla (p. ej. al pasar con el tabulador a la nota siguiente), se recupera tras repintar */
+  const fa=document.activeElement,fk=fa&&fa.closest&&fa.closest('#app')&&fa.matches('input[data-chg],select[data-chg]')?[...fa.attributes].filter(t=>t.name.startsWith('data-')).map(t=>`[${t.name}="${CSS.escape(t.value)}"]`).join(''):null;
+  $('#app').innerHTML=h;window.scrollTo(0,y);
+  if(fk){const nf=document.querySelector('#app '+(fa.tagName.toLowerCase())+fk);if(nf&&!nf.disabled){try{nf.focus({preventScroll:true});if(nf.select&&nf.type==='number')nf.select()}catch(_){}}}const np=document.querySelector('.panel-roles');if(np)np.scrollTop=pst;
   if(view.buscar){const q=$('#qalumno');if(q){q.focus();pintaBuscar(q.value)}}
   if(view.go){const e=document.getElementById(view.go);if(e)e.scrollIntoView({block:'start'});view.go=null}
   if(view.rolSel){const e=document.getElementById('rol-'+view.rolSel);if(e)e.scrollIntoView({block:'center'})}
@@ -454,7 +504,7 @@ function vHoy(p){
   const horaTxt=sel.ini?` · ${sel.hora} hora (${sel.ini}–${sel.fin})`:'';
   const cab=`${evBtns}${nav}<div class="muted ${view.anima?'cambia':''}" style="margin:8px 0">${DOWL[new Date(sel.fecha+'T12:00:00').getDay()]} ${fd(sel.fecha)}${horaTxt}${sel.tipo==='extra'?' · '+esc(sel.nombre)+' ×'+fmt(sel.peso):''}</div>`;
   if(est==='festivo')return `<div class="phone">${cab}<div class="card"><b>Festivo${festivoDe(p,sel.fecha)?': '+esc(festivoDe(p,sel.fecha).nombre||''):''}</b><p class="muted">Este día no cuenta para la nota. Para cambiarlo, edita los festivos en Configuración → Horario y calendario.</p></div>${extra}</div>`;
-  if(est==='sinclase')return `<div class="phone">${cab}<div class="card"><b>Marcado como festivo / sin clase</b><p class="muted">No cuenta para la nota.</p><button class="btn gold" data-act="convertir" data-f="${sel.fecha}" data-k="${sel.clave}">Convertir en día de clase</button></div>${extra}</div>`;
+  if(est==='sinclase')return `<div class="phone">${cab}<div class="card"><b>Sin clase${sel.ses&&sel.ses.motivo?': '+esc(sel.ses.motivo):''}</b><p class="muted">No cuenta para la nota de nadie.</p><label>Motivo<select data-chg="sinmotcambia" data-id="${sel.ses.id}">${optsMotivoSC(sel.ses.motivo||'Otro')}</select></label><button class="btn gold" style="margin-top:10px" data-act="convertir" data-f="${sel.fecha}" data-k="${sel.clave}">Convertir en día de clase</button></div>${extra}</div>`;
   const lstE=listaEval(p,ag,ev).filter(d=>d.tipo==='clase'&&!['festivo','sinclase'].includes(estadoDe(p,d))),ult=lstE.slice(-2),pv=pendientesVal(p,ev);
   const finBanner=(!evCerrada(p,ev)&&ult.length&&sel.fecha>=ult[0].fecha&&pv>0)?`<div class="warn" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>Últimos días de la ${ev}ª evaluación: faltan ${pv} valoración(es) de roles.</span><button class="btn sm" data-act="irfin" data-e="${ev}">Ir a Fin de evaluación</button></div>`:'';
   const locked=est==='cerrado',cierre=!!view.cerrando&&!locked,lista=cierre?als.filter(a=>pend.includes(a)||falMot.includes(a)||falRol.includes(a)):als,r=reglas(p);
@@ -475,7 +525,8 @@ function vHoy(p){
     const miniRoles=(m&&c!=='falta'&&c!=='falta_j'&&idsAct.length>=2)?`<div class="rf">${idsAct.map(rid=>{const ro=rls.find(q=>q.id===rid),cr=(m.colores_rol||{})[rid],mv=((m.motivos_rol||{})[rid])||[],nn2=cr==='naranja'||cr==='rojo';return `<div class="rr"><span class="rname">${esc(ro.nombre)}</span>${colorBtns(cr||c,'rolcolor',`data-a="${a.id}" data-r="${rid}"`,locked,null,true)}${nn2?(mv.length?`<span class="chip" style="cursor:pointer" data-act="motivosel" data-k="mrol" data-id="${m.id}" data-r="${rid}">${esc(mv[0])}${mv.length>1?' +'+(mv.length-1):''}</span>`:`<span class="chip r" style="cursor:pointer" data-act="motivosel" data-k="mrol" data-id="${m.id}" data-r="${rid}">Falta el motivo</span>`):''}</div>`}).join('')}</div>`:'';
     return `<div class="tj ${has?'has':''} ${cierre&&(!has||falMot.includes(a)||falRol.includes(a))?'pen':''}" style="--k:${col}"><div class="who"><b><a href="#" class="lnk" data-act="ficha" data-id="${a.id}">${nAl(a)}</a>${grupoTxt(a)}${locked?'<span class="lockico" aria-hidden="true">'+IC.fin+'</span>':''}</b><span class="sub2">${chips}${has?'<span class="tag ok">'+IC.ok+'Marcado</span>':'<span class="tag">Sin marcar</span>'}${av}${motChips}</span></div>${colorBtns(c,'mark',`data-a="${a.id}"`,locked,c==='falta_j'?(locked?`<div class="motivo-in muted">Motivo: ${esc(m.motivo||'—')}</div>`:`<div class="motivo-in"><input value="${esc(m.motivo||'')}" placeholder="Motivo (médico, familia…)" aria-label="Motivo de la justificación" data-chg="motivo" data-id="${m.id}"></div>`):'')}<div class="acts"><button class="ib rl" data-act="rolespanel" data-id="${a.id}" aria-label="Cambiar roles de ${esc(nomDe(a))}" title="Cambiar roles">${IC.edit}<span>Roles</span></button><button class="ib" data-act="nota" data-id="${a.id}" aria-label="Nota rápida sobre ${esc(nomDe(a))}" title="Nota rápida">${IC.nota}</button></div>${miniRoles}</div>`}).join(''):(als.length?'':'<div class="card muted">Añade alumnos en Configuración.</div>')}</div></div>
   ${als.length&&!locked?`<div class="row" style="margin-top:8px">${cierre?'<button class="btn" style="flex:1" data-act="vertodos">Ver todos</button>':''}<button class="btn gold" style="flex:1" data-act="cerrar">Cerrar el día</button></div>`:''}
-  ${!locked&&!marks.length&&sel.tipo==='clase'?`<div style="margin-top:12px"><button class="btn" data-act="sinclase" data-f="${sel.fecha}" data-k="${sel.clave}">Hoy no hay clase (festivo / sin clase)</button></div>`:''}
+  ${!locked&&!marks.length&&sel.tipo==='clase'?`<div style="margin-top:12px"><label>Hoy no hay clase<select data-chg="sinmot" data-f="${sel.fecha}" data-k="${sel.clave}"><option value="">Elegir el motivo…</option>${optsMotivoSC('')}</select></label></div>`:''}
+  ${sel.tipo==='clase'?`<label class="chk" style="margin-top:12px"><input type="checkbox" ${sel.ses&&sel.ses.no_eval?'checked':''} ${evCerrada(p,ev)?'disabled':''} data-chg="noeval" data-f="${sel.fecha}" data-k="${sel.clave}"> Día no evaluable: no cuenta para la media de nadie (por ejemplo, si faltó casi toda la clase)</label>`:''}
   ${sel.tipo==='extra'&&!locked?`<div style="margin-top:12px"><button class="btn red" data-act="delextra" data-f="${sel.fecha}" data-k="${sel.clave}">Borrar este día extra</button></div>`:''}
   ${extra}</div>`;
 }
@@ -486,8 +537,8 @@ function vFinEval(p){
   const rows=als.map(a=>{const as=DB.asignaciones.filter(x=>x.alumno_id===a.id&&asgEvs(x).includes(e));
     return `<div class="al"><div class="t"><b><a href="#" class="lnk" data-act="ficha" data-id="${a.id}">${nAl(a)}</a></b><span>${as.length?'':'<span class="chip r">sin rol en la '+e+'ª</span>'}</span></div>${as.map(x=>{const ro=DB.roles.find(q=>q.id===x.rol_id)||{},v=valEf(a.id,x.rol_id,e),nn=v&&(v.color==='naranja'||v.color==='rojo');
       const mc=nn?(Array.isArray(v.motivos)&&v.motivos.length?`<span class="chip" style="cursor:pointer" data-act="motivosel" data-k="val" data-id="${v.id}">${esc(v.motivos[0])}${v.motivos.length>1?' +'+(v.motivos.length-1):''}</span>`:`<span class="chip r" style="cursor:pointer" data-act="motivosel" data-k="val" data-id="${v.id}">Falta el motivo</span>`):'';
-      return `<div class="vr"><span class="rol" style="margin:0">${esc(ro.nombre||'?')}</span>${colorBtns(v?v.color:null,'valrol',`data-a="${a.id}" data-r="${x.rol_id}" data-e="${e}"`,cerr,null,true)}${v?mc:'<span class="tag">Sin valorar</span>'}</div>`}).join('')}</div>`}).join('');
-  return `${seg}<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><div><b>Valoración de los roles de la ${e}ª evaluación</b><div class="muted" style="font-size:13px;margin-top:4px">Un toque por rol: cómo lo ha desempeñado durante toda la evaluación. Pesa un ${fmt((100-r.peso_actuacion)*(100-r.peso_diaria)/100)} % de la nota de la evaluación.</div></div><span class="stchip ${cerr?'fill':''}" style="--k:${cerr?'var(--st-fin)':'var(--st-prog)'}">${cerr?IC.fin+'Cerrada':IC.curso+'Abierta'}</span></div>
+      return `<div class="vr"><span class="rol" style="margin:0">${esc(ro.nombre||'?')}</span>${notaIn(v?notaDe(p,v):null,'notarol',`data-a="${a.id}" data-r="${x.rol_id}" data-e="${e}"`,cerr)}${v?mc:'<span class="tag">Sin valorar</span>'}</div>`}).join('')}</div>`}).join('');
+  return `${seg}<div class="card" style="margin-top:12px"><div class="row" style="justify-content:space-between"><div><b>Valoración de los roles de la ${e}ª evaluación</b><div class="muted" style="font-size:13px;margin-top:4px">Una nota de 0 a 10 por rol: cómo lo ha desempeñado durante toda la evaluación. Pesa un ${fmt((100-r.peso_actuacion)*(100-r.peso_diaria)/100)} % de la nota de la evaluación. Por debajo de 5 se pide el motivo.</div><div class="peq" style="font-size:12px;margin-top:4px">También puedes poner estas notas directamente en Evaluar. Es la misma nota: si la cambias en un sitio, cambia en el otro.</div></div><span class="stchip ${cerr?'fill':''}" style="--k:${cerr?'var(--st-fin)':'var(--st-prog)'}">${cerr?IC.fin+'Cerrada':IC.curso+'Abierta'}</span></div>
   <div class="row" style="margin-top:10px">${pend?`<span class="chip y">Faltan ${pend} valoración(es)</span>`:'<span class="chip g">Todos los roles valorados</span>'}${pm?`<span class="chip r">Falta el motivo en ${pm}</span>`:''}${cerr?'<button class="btn sm" data-act="reabrirval" style="margin-left:auto">Reabrir evaluación</button>':'<button class="btn gold" data-act="cerrarval" style="margin-left:auto">Cerrar la '+e+'ª evaluación</button>'}</div>
   ${(()=>{const dsinc=diasSinCerrar(p,e);return dsinc.length?`<div class="warn" style="margin:12px 0 0">Antes de cerrar la ${e}ª evaluación hay que cerrar estos días (o marcarlos como sin clase): ${dsinc.map(d=>`<button class="btn sm" style="margin:2px 4px 2px 0" data-act="irdia" data-f="${d.fecha}" data-k="${d.clave}">${fd(d.fecha).slice(0,5)}</button>`).join('')}</div>`:''})()}<div class="muted" style="font-size:12px;margin-top:8px">Mientras la evaluación esté abierta, <i>Evaluar</i> muestra solo la nota de clase. Al cerrarla se suman los proyectos (${r.peso_actuacion} %).</div></div>
   <div class="cards ${cerr?'locked':''}">${rows||'<div class="card muted">Añade alumnos en Configuración.</div>'}</div>`;
@@ -497,7 +548,17 @@ const PROY_INI=[['Halloween','halloween',1],['Navidad · Aspajunide','navidad',1
 const proysIni=pid=>PROY_INI.map(([n,t,e])=>({curso_id:pid,nombre:n,tipo:t,evaluacion:e,fecha:null,sede:'',peso:1,color:null}));
 const urlOk=u=>{u=String(u||'').trim();if(!u)return '';if(!/^https?:\/\//i.test(u))u='https://'+u;return /^https?:\/\/[^\s"'<>]+$/i.test(u)?u:''};
 const vidLink=(u,t='▶ Vídeo')=>urlOk(u)?`<a class="btn sm" href="${esc(urlOk(u))}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none;color:var(--gold);border-color:var(--gold)">${t}</a>`:'';
-const ESTADOS_RES=[['participa','Participa (nota de su grupo o la general)'],['verde','Verde'],['lima','Lima'],['amarillo','Amarillo'],['naranja','Naranja'],['rojo','Rojo'],['falta','Falta sin justificar (0)'],['falta_j','Falta justificada']];
+const ESTADOS_RES=[['participa','Participa'],['falta','Falta (0)'],['falta_j','Falta justificada'],['penalizado','Penalizado (mitad)']];
+/* opciones del estado; una nota individual antigua (por color) se sigue mostrando mientras no se cambie */
+const optsEstado=es=>ESTADOS_RES.map(([k,l])=>`<option value="${k}" ${es===k?'selected':''}>${l}</option>`).join('')+(ESTADOS_RES.some(([k])=>k===es)?'':`<option value="${esc(es)}" selected>Nota individual (${esc(es)})</option>`);
+const ordProy=(a,b)=>(a.evaluacion||0)-(b.evaluacion||0)||(a.fecha&&b.fecha?a.fecha.localeCompare(b.fecha):0)||String(a.nombre).localeCompare(String(b.nombre),'es');
+/* Excepción de un alumno en un proyecto: casillas extra (falta justificada: nota y atajos; penalizado: motivo) */
+function extrasRes(p,e,a,x,off){
+  const es=x?x.estado:'participa',g=x?valEvento(p,e,a).g:null;
+  if(es==='falta_j')return `<input class="nt sm" type="number" inputmode="decimal" min="0" max="10" step="0.1" value="${x.valor_manual??''}" placeholder="nota" data-chg="resval" data-id="${x.id}" ${off?'disabled':''} aria-label="Nota que le das por la falta justificada" title="Nota que le das (la del grupo, la mitad, un 70 %…). Vacía: esta parte se queda en la de clase"><button type="button" class="btn sm" data-act="resatajo" data-id="${x.id}" data-k="grupo" ${g===null||g===undefined||off?'disabled':''} title="Poner la nota del grupo">grupo</button><button type="button" class="btn sm" data-act="resatajo" data-id="${x.id}" data-k="mitad" ${g===null||g===undefined||off?'disabled':''}>mitad</button><button type="button" class="btn sm" data-act="resatajo" data-id="${x.id}" data-k="70" ${g===null||g===undefined||off?'disabled':''}>70 %</button><input class="itx" value="${esc(x.motivo||'')}" placeholder="Motivo (justificante…)" data-chg="resmot" data-id="${x.id}" ${off?'disabled':''} aria-label="Motivo">`;
+  if(es==='penalizado')return `<input class="itx" value="${esc(x.motivo||'')}" placeholder="Motivo de la penalización (obligatorio)" data-chg="resmot" data-id="${x.id}" ${off?'disabled':''} aria-label="Motivo de la penalización">${String(x.motivo||'').trim()?'':'<span class="chip r">falta el motivo</span>'}`;
+  return '';
+}
 const equiposDe=e=>DB.equipos.filter(q=>q.proyecto_id===e.id).sort((x,y)=>(x.orden??0)-(y.orden??0)||String(x.nombre).localeCompare(String(y.nombre),'es'));
 function vProyectos(p){
   const ordT=t=>{const i=Object.keys(TIPOS_P).indexOf(t);return i<0?99:i},evs=DB.proyectos.filter(e=>e.curso_id===p.id).sort((a,b)=>(a.evaluacion||0)-(b.evaluacion||0)||(a.fecha&&b.fecha?a.fecha.localeCompare(b.fecha):0)||ordT(a.tipo)-ordT(b.tipo)||String(a.nombre).localeCompare(String(b.nombre),'es')),als=alumnosDe(p),r=reglas(p);
@@ -506,15 +567,15 @@ function vProyectos(p){
     const nExc=als.filter(a=>{const x=resDe(a);return x&&x.estado!=='participa'}).length,sinEq=eqs.length?als.filter(a=>{const x=resDe(a);return !x||!x.equipo_id}).length:0;
     return `<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3 style="font-size:20px">${esc(e.nombre)}</h3><div class="muted" style="font-size:13px">${TIPOS_P[e.tipo]||esc(e.tipo)} · ${e.evaluacion}ª evaluación${e.fecha?' · '+fd(e.fecha):''}${e.sede?' · '+esc(e.sede):''} · peso ${fmt(e.peso??1)}</div></div><span class="row">${vidLink(e.enlace)}<button class="btn sm" data-act="pdfproy" data-id="${e.id}" title="Grupos, alumnos y roles de este proyecto, para imprimir">PDF del reparto</button><button class="btn sm red" data-act="delev" data-id="${e.id}">Borrar</button></span></div>
     <details data-det="ed-${e.id}" ${(view.det||{})['ed-'+e.id]?'open':''} style="margin:6px 0 4px"><summary style="cursor:pointer;color:var(--gold);font-weight:600;font-size:14px">Editar los datos del proyecto</summary><div class="fg" style="margin-top:8px"><label>Nombre<input value="${esc(e.nombre)}" data-chg="pf" data-id="${e.id}" data-f="nombre"></label><label>Tipo<select data-chg="pf" data-id="${e.id}" data-f="tipo">${Object.entries(TIPOS_P).map(([k,l])=>`<option value="${k}" ${e.tipo===k?'selected':''}>${l}</option>`).join('')}</select></label><label>Evaluación<select data-chg="pf" data-id="${e.id}" data-f="evaluacion">${[1,2,3].map(n=>`<option ${Number(e.evaluacion)===n?'selected':''}>${n}</option>`).join('')}</select></label><label>Fecha de la actuación<input type="date" value="${e.fecha||''}" data-chg="pf" data-id="${e.id}" data-f="fecha"></label><label>Lugar<input value="${esc(e.sede||'')}" data-chg="pf" data-id="${e.id}" data-f="sede" placeholder="Salón de actos"></label><label>Peso (1 = normal)<input type="number" step="0.5" min="0.5" value="${e.peso??1}" data-chg="pf" data-id="${e.id}" data-f="peso"></label></div><label style="margin-top:10px">Vídeo de referencia del proyecto (enlace de YouTube u otro)<input value="${esc(e.enlace||'')}" data-chg="pf" data-id="${e.id}" data-f="enlace" placeholder="https://www.youtube.com/watch?v=…"></label></details>
-    <div style="margin:12px 0 6px;font-weight:600">Nota general del proyecto</div><div class="vr"><span class="rol" style="margin:0">Toda la clase</span>${colorBtns(e.color||null,'pcolor',`data-id="${e.id}"`,false,null,true)}${e.color?'':'<span class="tag">Sin nota</span>'}</div>
+    <div style="margin:12px 0 6px;font-weight:600">Nota general del proyecto</div><div class="vr"><span class="rol" style="margin:0">Toda la clase</span>${notaIn(notaDe(p,e),'notaproy',`data-id="${e.id}"`,evCerrada(p,Number(e.evaluacion)))}${notaDe(p,e)===null?'<span class="tag">Sin nota</span>':''}</div>
     <div style="margin:14px 0 6px;font-weight:600">Grupos del proyecto <span class="muted" style="font-weight:400;font-size:13px">· una canción, baile u obra por grupo; el grupo que no tenga nota se queda con la general</span></div>
-    ${eqs.map(q=>{const n=miembros(q);return `<div class="vr"><input style="width:220px" value="${esc(q.nombre)}" data-chg="eqnom" data-id="${q.id}" aria-label="Canción u obra del grupo"><span class="muted" style="font-size:13px;min-width:86px">${n} alumno(s)</span>${colorBtns(q.color||null,'eqcolor',`data-id="${q.id}"`,false,null,true)}${q.color?'':'<span class="tag">Sin nota</span>'}${vidLink(q.enlace)}<button class="btn sm red" data-act="deleq" data-id="${q.id}">Quitar</button></div>
+    ${eqs.map(q=>{const n=miembros(q);return `<div class="vr"><input style="width:220px" value="${esc(q.nombre)}" data-chg="eqnom" data-id="${q.id}" aria-label="Canción u obra del grupo"><span class="muted" style="font-size:13px;min-width:86px">${n} alumno(s)</span>${notaIn(notaDe(p,q),'notaeq',`data-id="${q.id}"`,evCerrada(p,Number(e.evaluacion)))}${notaDe(p,q)===null?`<span class="tag">${notaDe(p,e)===null?'Sin nota':'Usa la general'}</span>`:''}${vidLink(q.enlace)}<button class="btn sm red" data-act="deleq" data-id="${q.id}">Quitar</button></div>
       <details data-det="${q.id}" ${(view.det||{})[q.id]?'open':''} style="margin:0 0 10px"><summary style="cursor:pointer;color:var(--gold);font-weight:600;font-size:14px">Alumnos y vídeo de «${esc(q.nombre)}»${n?'':' · todavía sin alumnos'}</summary><label style="margin:8px 0 4px">Vídeo de referencia (enlace de YouTube u otro)<input value="${esc(q.enlace||'')}" data-chg="eqenl" data-id="${q.id}" placeholder="https://www.youtube.com/watch?v=…"></label><div class="eqal">${als.map(a=>{const x=resDe(a),otro=x&&x.equipo_id&&x.equipo_id!==q.id?DB.equipos.find(z=>z.id===x.equipo_id):null,dentro=!!(x&&x.equipo_id===q.id);
         return `<label class="${dentro?'on':''}"><input type="checkbox" ${dentro?'checked':''} data-chg="eqal" data-e="${e.id}" data-q="${q.id}" data-a="${a.id}"><span>${nAl(a)}${otro?` <i class="muted">· en «${esc(otro.nombre)}»</i>`:''}</span></label>`}).join('')||'<span class="muted">Añade alumnos en Configuración.</span>'}</div></details>`}).join('')||'<div class="muted" style="font-size:13px">Sin grupos: toda la clase tiene la nota general.</div>'}
     <form data-form="equipo" class="row" style="margin-top:8px"><input type="hidden" name="pid" value="${e.id}"><input name="nombre" required placeholder="Canción u obra del nuevo grupo (por ejemplo, Thriller)" aria-label="Canción u obra del nuevo grupo" style="flex:1;min-width:220px"><button class="btn sm gold">Añadir grupo</button></form>
     <details data-det="${e.id}" ${(view.det||{})[e.id]?'open':''} style="margin-top:12px"><summary style="cursor:pointer;color:var(--gold);font-weight:600">Alumnos: ${eqs.length?'grupo y ':''}excepciones${nExc?' ('+nExc+')':''}${sinEq?' · '+sinEq+' sin grupo':''}</summary>${als.map(a=>{const x=resDe(a),es=x?x.estado:'participa';
-      return `<div class="fila" style="padding:6px 0"><span style="flex:1;min-width:200px">${nAl(a)}${grupoTxt(a)}</span>${eqs.length?`<select style="width:180px" data-chg="reseq" data-e="${e.id}" data-a="${a.id}" aria-label="Grupo del proyecto"><option value="">Sin grupo</option>${eqs.map(q=>`<option value="${q.id}" ${x&&x.equipo_id===q.id?'selected':''}>${esc(q.nombre)}</option>`).join('')}</select>`:''}<select style="width:230px" data-chg="resest" data-e="${e.id}" data-a="${a.id}" aria-label="Nota individual">${ESTADOS_RES.map(([k,l])=>`<option value="${k}" ${es===k?'selected':''}>${l}</option>`).join('')}</select>${es==='falta_j'?`<input type="number" min="0" max="10" step="0.1" style="width:120px" placeholder="Valor (opcional)" title="Si lo dejas vacío, esta parte se queda en la parte de clase" aria-label="Valor de la justificada" value="${x.valor_manual??''}" data-chg="resval" data-id="${x.id}">`:''}</div>`}).join('')||'<div class="muted">Añade alumnos en Configuración.</div>'}</details></div>`};
-  return `<div class="muted" style="margin-bottom:12px">Cada proyecto (Halloween, Navidad, Carnaval, un baile, escenas de musicales…) se valora al terminarlo con un color. Puedes poner una nota general para toda la clase o dividirla en grupos, cada uno con su canción, baile u obra, y valorar cada grupo. Los proyectos de una evaluación pesan un ${r.peso_actuacion} % de su nota y, si hay varios, se reparte según su peso. Faltar a la actuación sin justificar es un 0; si lo justifica, esa parte se queda en la parte de clase (o vale lo que pongas tú si le pides un trabajo).</div>
+      return `<div class="fila" style="padding:6px 0"><span style="flex:1;min-width:200px">${nAl(a)}${grupoTxt(a)}</span>${eqs.length?`<select style="width:180px" data-chg="reseq" data-e="${e.id}" data-a="${a.id}" aria-label="Grupo del proyecto"><option value="">Sin grupo</option>${eqs.map(q=>`<option value="${q.id}" ${x&&x.equipo_id===q.id?'selected':''}>${esc(q.nombre)}</option>`).join('')}</select>`:''}<select class="es" style="width:200px" data-chg="resest" data-e="${e.id}" data-a="${a.id}" ${evCerrada(p,Number(e.evaluacion))?'disabled':''} aria-label="Estado en el proyecto">${optsEstado(es)}</select>${(()=>{const xx=extrasRes(p,e,a,x,evCerrada(p,Number(e.evaluacion)));return xx?`<div class="rr" style="flex-basis:100%">${xx}</div>`:''})()}</div>`}).join('')||'<div class="muted">Añade alumnos en Configuración.</div>'}</details></div>`};
+  return `<div class="muted" style="margin-bottom:12px">Cada proyecto (Halloween, Navidad, Carnaval, un baile, escenas de musicales…) se valora con una nota de grupo de 0 a 10. Puedes poner una nota general para toda la clase o dividirla en grupos, cada uno con su canción, baile u obra, y poner la nota de cada grupo. Los proyectos de una evaluación pesan un ${r.peso_actuacion} % de su nota y, si hay varios, se reparte según su peso. Excepciones por alumno: falta sin justificar = 0; penalizado (mala actitud) = la mitad, con motivo; falta justificada: decides tú la nota y, si la dejas vacía, esa parte se queda en la de clase. Estas notas también se pueden poner en Evaluar.</div>
   ${[1,2,3].map(n=>{const l=evs.filter(e=>Number(e.evaluacion)===n);return l.length?`<h2 style="font-size:22px;margin:22px 0 10px">${n}ª evaluación</h2>${l.map(tarjeta).join('')}`:''}).join('')||`<div class="card"><p class="muted" style="margin:0 0 10px">Todavía no hay proyectos. Puedes crear los de cada año (Halloween y Navidad con Aspajunide en la 1ª, Carnaval y Jazz dance en la 2ª, escenas de musicales en la 3ª) y luego cambiar o borrar los que no hagas, o crear uno a uno aquí abajo.</p><button class="btn gold" data-act="proyini">Crear los proyectos de partida</button></div>`}
   <details class="card" ${evs.length?'':'open'}><summary style="cursor:pointer;font-weight:600;color:var(--gold)">Nuevo proyecto</summary><form data-form="proyecto" style="margin-top:12px"><div class="fg"><label>Nombre<input name="nombre" required placeholder="Baile de Halloween"></label><label>Tipo<select name="tipo">${Object.entries(TIPOS_P).map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label><label>Evaluación<select name="evaluacion">${[1,2,3].map(n=>`<option ${n===evActual(p)?'selected':''}>${n}</option>`).join('')}</select></label><label>Fecha de la actuación<input type="date" name="fecha"></label><label>Lugar<input name="sede" placeholder="Salón de actos"></label><label>Peso (1 = normal)<input type="number" step="0.5" min="0.5" name="peso" value="1"></label></div><div><button class="btn gold">Crear proyecto</button></div></form></details>`;
 }
@@ -522,14 +583,38 @@ function tablaNotas(p){const n=v=>v===null||v===undefined||v===''||isNaN(v)?'':S
   return [['Nº','Alumno/a','Grupo','1ª evaluación','2ª evaluación','3ª evaluación','Nota final','Nota manual']].concat(alumnosDe(p).map(a=>{const f=calcFinal(p,a);return [a.numero??'',nomDe(a),a.grupo||'',...f.ev.map(x=>x.ses>0?n(x.notaFinalEv??x.nota):''),n(f.final),n(a.nota_manual)]}))}
 function evComp(p,als,e){
   const r=reglas(p),wA=Math.max(0,Math.min(100,Number(r.peso_actuacion)))/100,pdd=Math.max(0,Math.min(100,Number(r.peso_diaria)))/100;
-  const WD=(1-wA)*pdd*10,WR=(1-wA)*(1-pdd)*10,WA=wA*10;
-  const seg=`<div class="seg noprint" style="max-width:520px;margin-bottom:10px">${[1,2,3].map(x=>`<button class="${e===x?'on':''}" data-act="eveval" data-v="${x}">${x}ª evaluación</button>`).join('')}</div>`;
-  const cel=(v,aporta,max)=>v===null||v===undefined?`<span class="pend">pendiente</span><div class="peq">0 de ${fmt(max)} pts</div>`:`<span class="nota">${fmt(v)}</span><div class="peq">+${fmt(aporta)} de ${fmt(max)} pts</div>`;
+  const WD=(1-wA)*pdd*10,WR=(1-wA)*(1-pdd)*10,WA=wA*10,cerr=evCerrada(p,e);
+  const evs=DB.proyectos.filter(x=>x.curso_id===p.id&&Number(x.evaluacion)===e).sort(ordProy);
+  const seg=`<div class="seg noprint" style="max-width:520px;margin-bottom:10px">${[1,2,3].map(x=>`<button class="${e===x?'on':''}" data-act="eveval" data-v="${x}">${x}ª evaluación${evCerrada(p,x)?' 🔒':''}</button>`).join('')}</div>`;
+  const cel=(v,aporta,max)=>`<div class="rr">${nbox(v)}<span class="peq">${v===null||v===undefined?'0':'+'+fmt(aporta)} de ${fmt(max)} pts</span></div>`;
+  const motChip=v=>v&&(v.color==='naranja'||v.color==='rojo')?(Array.isArray(v.motivos)&&v.motivos.length?`<span class="chip" style="cursor:pointer" data-act="motivosel" data-k="val" data-id="${v.id}">${esc(v.motivos[0])}${v.motivos.length>1?' +'+(v.motivos.length-1):''}</span>`:`<span class="chip r" style="cursor:pointer" data-act="motivosel" data-k="val" data-id="${v.id}">Falta el motivo</span>`):'';
+  const rolCell=(a,x)=>{
+    const as=DB.asignaciones.filter(q=>q.alumno_id===a.id&&asgEvs(q).includes(e));
+    if(!as.length)return '<span class="chip y" title="Asígnale un rol con el lápiz en Día a día o en Alumnos">sin rol</span>';
+    const ent=q=>{const ro=DB.roles.find(z=>z.id===q.rol_id)||{},v=valEf(a.id,q.rol_id,e);
+      return `<div class="rr">${notaIn(v?notaDe(p,v):null,'notarol',`data-a="${a.id}" data-r="${q.rol_id}" data-e="${e}"`,cerr)}<span class="rol" style="margin:0">${esc(ro.nombre||'?')}</span>${motChip(v)}</div>`};
+    if(as.length===1)return ent(as[0]);
+    const falta=as.filter(q=>!valEf(a.id,q.rol_id,e)).length,ab=(view.rolOpen||[]).includes(a.id);
+    return `<div class="rr">${x.rolScore!==null?nbox(x.rolScore):`<span class="chip y">faltan ${falta}</span>`}<button type="button" class="btn sm ${ab?'gold':''}" data-act="rolopen" data-id="${a.id}" aria-expanded="${ab}">${as.length} roles ${ab?'▴':'▾'}</button></div>${ab?`<div class="rol-det">${as.map(ent).join('')}</div>`:''}`;
+  };
+  const actCell=a=>{
+    if(!evs.length)return `<span class="chip" title="Créalos en la pestaña Proyectos">sin proyectos en la ${e}ª</span>`;
+    return evs.map(ev=>{const x=DB.resultados.find(q=>q.proyecto_id===ev.id&&q.alumno_id===a.id),es=x?x.estado:'participa',eq=x&&x.equipo_id?DB.equipos.find(q=>q.id===x.equipo_id):null,res=valEvento(p,ev,a);
+      const gq=eq?notaDe(p,eq):null,gg=notaDe(p,ev);
+      const inp=eq?notaIn(gq,'notaeq',`data-id="${eq.id}" title="Nota del grupo «${esc(eq.nombre)}»: vale para todo el grupo"`,cerr)+(gq===null&&gg!==null?`<span class="peq">usa la general (${fmt(gg)})</span>`:''):notaIn(gg,'notaproy',`data-id="${ev.id}" title="Nota general del proyecto: vale para toda la clase"`,cerr);
+      const ind=es==='falta'?'<span class="chip r">0</span>':es==='penalizado'&&res.v!==null?`<span class="chip y">${fmt(res.v)}</span>`:'';
+      const extra=extrasRes(p,ev,a,x,cerr);
+      return `<div class="ac"><small class="muted">${esc(ev.nombre)}${eq?` <span class="gq">grupo «${esc(eq.nombre)}»</span>`:''}</small><div class="rr">${inp}<select class="es" data-chg="resest" data-e="${ev.id}" data-a="${a.id}" ${cerr?'disabled':''} aria-label="Estado en el proyecto">${optsEstado(es)}</select>${ind}</div>${extra?`<div class="rr">${extra}</div>`:''}</div>`}).join('');
+  };
   const filas=als.map(a=>{const x=calcEval(p,a,e),dS=x.diaScore,rS=x.rolScore,aS=x.act;
     const pd_=dS===null?0:dS*WD/10,pr_=rS===null?0:rS*WR/10,pa_=aS===null?0:aS*WA/10,prov=pd_+pr_+pa_,falta=(dS===null?WD:0)+(rS===null?WR:0)+(aS===null?WA:0),completa=falta===0&&x.nota!==null;
-    const total=x.nota===null?`<span class="pend">—</span>`:completa?`<span class="nota grande" style="color:${x.nota>=8?'var(--ok)':x.nota>=5?'var(--mid)':'var(--bad)'}">${fmt(x.nota)}</span>`:`<span class="nota grande trans">${fmt(prov)}</span><div class="peq">provisional · faltan ${fmt(falta)} pts</div>`;
-    return `<tr><td><a href="#" data-act="ficha" data-id="${a.id}" style="color:var(--gold);font-weight:600">${nAl(a)}</a>${grupoTxt(a)}${esAdaptado(a)?' <span class="chip y">Adaptada</span>':''}</td><td>${cel(dS,pd_,WD)}</td><td>${cel(rS,pr_,WR)}</td><td>${cel(aS,pa_,WA)}</td><td>${total}</td></tr>`}).join('');
-  return `${seg}<div class="card scroll"><table class="comp"><tr><th>Alumno/a</th><th>Días de clase<div class="peq">vale ${fmt(WD)} pts</div></th><th>Rol (valoración final)<div class="peq">vale ${fmt(WR)} pts</div></th><th>Proyectos (nota de grupo)<div class="peq">vale ${fmt(WA)} pts</div></th><th>Nota de la ${e}ª<div class="peq">suma de lo evaluado</div></th></tr>${filas||'<tr><td colspan="5" class="muted">Sin alumnos.</td></tr>'}</table></div><p class="muted" style="font-size:12px">Lo que está en grande es la nota real de cada parte; en pequeño, lo que aporta a la evaluación. Lo translúcido es provisional: todavía faltan partes por evaluar.</p>`;
+    const total=x.nota===null&&!prov?`<span class="pend">—</span>`:completa?`<div class="ntot"><span class="nota grande">${fmt(x.cerrada?x.nota:Math.min(10,(1-x.wA)*x.clase+x.wA*x.act))}</span>${x.cerrada?'':'<span class="peq">falta cerrar la evaluación</span>'}</div>`:`<div class="ntot"><span class="nota grande trans">${fmt(prov)}</span><span class="peq">provisional · faltan ${fmt(falta)} pts</span></div>`;
+    return `<tr><td><a href="#" data-act="ficha" data-id="${a.id}" style="color:var(--gold);font-weight:600">${nAl(a)}</a>${grupoTxt(a)}${esAdaptado(a)?' <span class="chip y">Adaptada</span>':''}</td><td data-l="Días de clase · ${fmt(WD)} pts">${cel(dS,pd_,WD)}</td><td data-l="Rol · ${fmt(WR)} pts">${rolCell(a,x)}</td><td data-l="Proyectos · ${fmt(WA)} pts">${actCell(a)}</td><td data-l="Nota de la ${e}ª">${total}</td></tr>`}).join('');
+  return `${seg}<details class="card leyenda noprint" style="margin-bottom:10px"><summary>Cómo se evalúa cada parte</summary><div class="ley-txt">
+    <p><b>Días de clase (${fmt(WD)} pts).</b> Sale solo del día a día: los colores de cada día. Aquí cuentan el <b>trabajo diario</b>, la <b>actitud</b> y las <b>faltas</b>.</p>
+    <p><b>Rol (${fmt(WR)} pts).</b> Una nota de 0 a 10 por cada rol: <i>cómo ha desempeñado el rol</i> (cómo baila, interpreta, canta o lleva su parte), independientemente de la actitud y la asistencia, que ya están en el día a día. Si tiene varios roles, se suman según lo que vale cada uno. Por debajo de 5 se pide el motivo.</p>
+    <p><b>Proyectos (${fmt(WA)} pts).</b> Es una <b>nota de grupo</b>, la misma para todos los alumnos del grupo (0 a 10): se escribe en cualquiera de ellos y vale para todos. Si el proyecto no tiene grupos, la nota es la misma para toda la clase. Excepciones: si falta <b>sin justificar</b> tiene un 0; si tiene mala actitud se marca <b>Penalizado</b> y vale la <b>mitad</b> (hay que poner el motivo); si falta <b>justificado</b>, decides tú la nota (la del grupo, la mitad, un 70 %…) y, si la dejas vacía, esa parte se queda en la de clase.</p></div></details>
+  <div class="card scroll"><table class="comp rt"><thead><tr><th>Alumno/a</th><th>Días de clase<div class="peq">vale ${fmt(WD)} pts</div></th><th>Rol<div class="peq">vale ${fmt(WR)} pts</div></th><th>Proyectos<div class="peq">vale ${fmt(WA)} pts · nota de grupo</div></th><th>Nota de la ${e}ª<div class="peq">suma de lo evaluado</div></th></tr></thead><tbody>${filas||'<tr><td colspan="5" class="muted">Sin alumnos.</td></tr>'}</tbody></table></div><p class="muted" style="font-size:12px">En las casillas se escribe la nota de 0 a 10 (el color sale solo). Lo translúcido es provisional: todavía faltan partes por evaluar.${cerr?` La ${e}ª evaluación está cerrada: para cambiar notas, reábrela en Día a día → Fin de evaluación.`:''}</p>`;
 }
 function vEval(p){
   const als=alumnosDe(p),r=reglas(p);
@@ -545,7 +630,7 @@ function vEval(p){
 function vFicha(p){
   const a=DB.alumnos.find(x=>x.id===view.aid);if(!a){view.aid=null;return vEval(p)}
   const f=calcFinal(p,a),r=reglas(p),m=modoAlumno;
-  const strip=ev=>{const ss=DB.sesiones.filter(s=>s.curso_id===p.id&&s.evaluacion===ev&&cerrDia(s)&&!s.sin_clase).sort((x,y)=>x.fecha.localeCompare(y.fecha));
+  const strip=ev=>{const ss=DB.sesiones.filter(s=>s.curso_id===p.id&&s.evaluacion===ev&&cerrDia(s)&&!s.sin_clase&&!s.no_eval).sort((x,y)=>x.fecha.localeCompare(y.fecha));
     return ss.length?ss.map(s=>{const k=marcaDe(s.id,a.id),c=k?k.color:'verde';return `<div class="cell" role="link" tabindex="0" data-act="irdia2" data-f="${s.fecha}" data-k="${s.clave||'clase'}" title="Ir al ${fd(s.fecha)}">${c==='falta'?'F':c==='falta_j'?'J':`<i class="sh c-${c}" style="--p:${pct(p,c)}%"></i>`}</div>`}).join(''):'<span class="muted">Sin días cerrados</span>'};
   const rolesObj=DB.asignaciones.filter(x=>x.alumno_id===a.id&&asgEvs(x).includes(evR(p))).map(x=>{const ro=DB.roles.find(q=>q.id===x.rol_id);return ro?{...ro,pj:x.personaje||''}:null}).filter(Boolean);
   return `<div class="row noprint" style="margin-bottom:16px"><button class="btn" data-act="back">← Volver</button><button class="btn" data-act="fichanav" data-d="-1">‹ Anterior</button><button class="btn" data-act="fichanav" data-d="1">Siguiente ›</button><button class="btn" data-act="modo">${m?'Salir del modo alumno':'Modo enseñar al alumno'}</button><span style="flex:1"></span><button class="btn gold" data-act="pdffull">Informe PDF</button><button class="btn" data-act="pdfalu">PDF para el alumno</button></div>
@@ -604,16 +689,16 @@ function htmlProyecto(p,e){
 }
 const pdfHdr=(titulo,sub)=>`<div class="hdr">${EMB()}<div><div class="kicker">Artes Escénicas y Danza · 3º ESO</div><h1>${esc(titulo)}</h1><div class="sub">${sub}</div></div><div class="fecha">Generado el<br><b>${fd(hoy())}</b></div></div>`;
 const cursoTxt=p=>CURSO_TXT+(p.grupos?' · '+esc(p.grupos):'');
-function diasEv(p,a,e){return DB.sesiones.filter(s=>s.curso_id===p.id&&s.evaluacion===e&&cerrDia(s)&&!s.sin_clase).sort((x,y)=>x.fecha.localeCompare(y.fecha)).map(s=>{const k=marcaDe(s.id,a.id);return {s,c:k?k.color:'verde',motivo:k?(k.motivo||''):''}})}
+function diasEv(p,a,e){return DB.sesiones.filter(s=>s.curso_id===p.id&&s.evaluacion===e&&cerrDia(s)&&!s.sin_clase&&!s.no_eval).sort((x,y)=>x.fecha.localeCompare(y.fecha)).map(s=>{const k=marcaDe(s.id,a.id);return {s,c:k?k.color:'verde',motivo:k?(k.motivo||''):''}})}
 const stripPdf=(p,it)=>it.length?`<div class="strip">${it.map(({s,c})=>`<div class="day">${c==='falta'||c==='falta_j'?`<div class="fal ${c==='falta_j'?'j':''}">${c==='falta'?'F':'J'}</div>`:pie(pct(p,c),PCOL[c],18)}${s.fecha.slice(8)}/${s.fecha.slice(5,7)}</div>`).join('')}</div>`:'<div class="mut">Todavía no hay días cerrados en esta evaluación.</div>';
 const secVal=(p,a,ev,alu)=>`<div class="sec"><h3>Valoración de roles y proyectos</h3>${ev.map(({e,x})=>{const rr=reglas(p);
-  const rl=x.roles.length?x.roles.map(q=>`<span class="chip" style="display:inline-flex;align-items:center;gap:5px">${esc(q.nombre)} ${q.val?pie(pct(p,q.val),PCOL[q.val],14)+(alu?'':' '+fmt(Number(rr.rubrica[q.val]))):'<span class="mut">sin valorar</span>'}</span>`).join(''):'<span class="mut">Sin roles</span>';
-  const ac=x.actItems.length?x.actItems.map(({e:en,v,c,falta,faltaJ,eqN})=>`<span class="chip" style="display:inline-flex;align-items:center;gap:5px">${esc(en.nombre)}${eqN?' ('+esc(eqN)+')':''} ${falta?'· falta':c?pie(pct(p,c),PCOL[c],14)+(alu?'':' '+fmt(v)):faltaJ?'· justificada'+(!alu&&v!==null?' '+fmt(v):''):'· sin nota'}</span>`).join(''):'<span class="mut">Sin proyectos</span>';
+  const rl=x.roles.length?x.roles.map(q=>`<span class="chip" style="display:inline-flex;align-items:center;gap:5px">${esc(q.nombre)} ${q.vn!==null?pie(pct(p,colorDeNota(q.vn)),PCOL[colorDeNota(q.vn)],14)+(alu?'':' '+fmt(q.vn)):'<span class="mut">sin valorar</span>'}</span>`).join(''):'<span class="mut">Sin roles</span>';
+  const ac=x.actItems.length?x.actItems.map(({e:en,v,c,falta,faltaJ,pen,eqN})=>`<span class="chip" style="display:inline-flex;align-items:center;gap:5px">${esc(en.nombre)}${eqN?' ('+esc(eqN)+')':''} ${falta?'· falta':pen&&c?'· penalizado '+pie(pct(p,c),PCOL[c],14)+(alu?'':' '+fmt(v)):c?pie(pct(p,c),PCOL[c],14)+(alu?'':' '+fmt(v)):faltaJ?'· justificada'+(!alu&&v!==null?' '+fmt(v):''):'· sin nota'}</span>`).join(''):'<span class="mut">Sin proyectos</span>';
   return `<div class="ev"><div class="evh"><span>${e}ª evaluación${x.cerrada?'':' (abierta)'}</span></div><div>${rl}</div><div style="margin-top:4px">${ac}</div></div>`}).join('')}</div>`;
 function htmlFicha(p,a,alu){
   const f=calcFinal(p,a),r=reglas(p),er=evActual(p);
   const roles=rolesDeAl(a,er),ev=[1,2,3].map(e=>({e,x:f.ev[e-1],it:diasEv(p,a,e)}));
-  const faltas=DB.marcas.filter(m=>m.alumno_id===a.id&&(m.color==='falta'||m.color==='falta_j')).map(m=>({m,s:DB.sesiones.find(x=>x.id===m.sesion_id)})).filter(x=>x.s&&!x.s.sin_clase).sort((x,y)=>x.s.fecha.localeCompare(y.s.fecha));
+  const faltas=DB.marcas.filter(m=>m.alumno_id===a.id&&(m.color==='falta'||m.color==='falta_j')).map(m=>({m,s:DB.sesiones.find(x=>x.id===m.sesion_id)})).filter(x=>x.s&&!x.s.sin_clase&&!x.s.no_eval).sort((x,y)=>x.s.fecha.localeCompare(y.s.fecha));
   const near=m=>COLORES.reduce((best,c)=>Math.abs(r.rubrica[c]-m)<Math.abs(r.rubrica[best]-m)?c:best,'verde');
   const leyenda=`<div class="leg"><b>Cuanto más lleno el círculo, mejor trabajo ese día:</b>${COLORES.map(c=>`<span>${pie(pct(p,c),PCOL[c],14)}</span>`).join('')}<span><div class="fal" style="margin:0;width:14px;height:14px;line-height:14px;font-size:6pt">F</div> falta</span><span><div class="fal j" style="margin:0;width:14px;height:14px;line-height:14px;font-size:6pt">J</div> justificada</span></div>`;
   const cab=pdfHdr(alu?'Mi seguimiento en Artes Escénicas y Danza':'Informe de seguimiento',`${esc(p.nombre)} · ${cursoTxt(p)}`);
@@ -658,7 +743,7 @@ function vNotas(p){
 }
 function vStats(p){
   const r=reglas(p),als=alumnosDe(p),ev=view.stEv||'all',ids=new Set(als.map(a=>a.id));
-  const ses=DB.sesiones.filter(s=>s.curso_id===p.id&&cerrDia(s)&&!s.sin_clase&&(ev==='all'||s.evaluacion===+ev)).sort((x,y)=>x.fecha.localeCompare(y.fecha));
+  const ses=DB.sesiones.filter(s=>s.curso_id===p.id&&cerrDia(s)&&!s.sin_clase&&!s.no_eval&&(ev==='all'||s.evaluacion===+ev)).sort((x,y)=>x.fecha.localeCompare(y.fecha));
   const col=(s,a)=>{const m=marcaDe(s.id,a.id);return m?m.color:'verde'},cuenta=(s,a)=>cerrDia(s);
   const val=c=>c==='falta'?(r.falta_sj_cuenta_cero?0:null):c==='falta_j'?null:Number(r.rubrica[c]);
   const cnt={verde:0,lima:0,amarillo:0,naranja:0,rojo:0,falta:0,falta_j:0};
@@ -718,13 +803,13 @@ function vStats(p){
 }
 function detalleEv(p,a,x,e,alu){
   const r=reglas(p),forma=(c,v)=>`<i class="sh c-${c}" style="--p:${pct(p,c)}%;width:14px;height:14px"></i>`;
-  const rl=x.roles.map(q=>`<span class="chip" style="display:inline-flex;align-items:center;gap:6px">${esc(q.nombre)} ${q.val?forma(q.val)+(alu?'':' '+fmt(Number(r.rubrica[q.val]))):'<span class="muted">sin valorar</span>'}</span>`).join(' ');
-  const ac=x.actItems.map(({e:ev,v,c,falta,faltaJ,eqN})=>`<span class="chip" style="display:inline-flex;align-items:center;gap:6px">${esc(ev.nombre)}${eqN?' ('+esc(eqN)+')':''} ${falta?'· falta':c?forma(c)+(alu?'':' '+fmt(v)):faltaJ?'· justificada'+(!alu&&v!==null?' '+fmt(v):''):'· sin nota'}</span>`).join(' ');
+  const rl=x.roles.map(q=>`<span class="chip" style="display:inline-flex;align-items:center;gap:6px">${esc(q.nombre)} ${q.vn!==null?forma(colorDeNota(q.vn))+(alu?'':' '+fmt(q.vn)):'<span class="muted">sin valorar</span>'}</span>`).join(' ');
+  const ac=x.actItems.map(({e:ev,v,c,falta,faltaJ,pen,eqN})=>`<span class="chip" style="display:inline-flex;align-items:center;gap:6px">${esc(ev.nombre)}${eqN?' ('+esc(eqN)+')':''} ${falta?'· falta':pen&&c?'· penalizado '+forma(c)+(alu?'':' '+fmt(v)):c?forma(c)+(alu?'':' '+fmt(v)):faltaJ?'· justificada'+(!alu&&v!==null?' '+fmt(v):''):'· sin nota'}</span>`).join(' ');
   return `${rl?`<div style="margin-top:10px"><span class="muted" style="font-size:12px">Valoración de roles:</span> ${rl}</div>`:''}${ac?`<div style="margin-top:6px"><span class="muted" style="font-size:12px">Proyectos:</span> ${ac}</div>`:''}${alu?'':`<div class="muted" style="font-size:13px;margin-top:8px">${x.clase===null?'':`Clase ${fmt(x.clase)}`}${x.act!==null?` · Proyectos ${fmt(x.act)} (${r.peso_actuacion} %)`:''}${x.cerrada?'':' · evaluación abierta: la nota es solo de clase'}</div>`}`;
 }
 function vFaltas(p){
   if(modoAlumno)return '';const a=DB.alumnos.find(x=>x.id===view.aid);if(!a)return '';
-  const fl=DB.marcas.filter(m=>m.alumno_id===a.id&&(m.color==='falta'||m.color==='falta_j')).map(m=>({m,s:DB.sesiones.find(x=>x.id===m.sesion_id)})).filter(x=>x.s&&!x.s.sin_clase).sort((x,y)=>y.s.fecha.localeCompare(x.s.fecha));
+  const fl=DB.marcas.filter(m=>m.alumno_id===a.id&&(m.color==='falta'||m.color==='falta_j')).map(m=>({m,s:DB.sesiones.find(x=>x.id===m.sesion_id)})).filter(x=>x.s&&!x.s.sin_clase&&!x.s.no_eval).sort((x,y)=>y.s.fecha.localeCompare(x.s.fecha));
   return `<div class="card noprint" id="faltas"><h3 style="font-size:20px;margin-bottom:6px">Faltas</h3>${fl.length?fl.map(({m,s})=>{const j=m.color==='falta_j';
     return `<div class="fila"><div style="min-width:150px"><b>${fd(s.fecha)}</b><div class="muted" style="font-size:13px">${s.evaluacion}ª evaluación${s.tipo==='extra'?' · '+esc(s.nombre):''}</div></div><span class="stchip ${j?'':'fill'}" style="--k:${j?'var(--j-bg)':'var(--f-bg)'};${j?'color:var(--ink)':'color:var(--f-fg);border-color:var(--f-bd)'}">${j?'Justificada':'Sin justificar'}</span>${j?`<input style="flex:1;min-width:160px;min-height:38px" value="${esc(m.motivo||'')}" placeholder="Motivo (médico, familia…)" aria-label="Motivo" data-chg="motivo" data-id="${m.id}">`:'<span style="flex:1"></span>'}<button class="btn sm ${j?'':'gold'}" data-act="fjust" data-id="${m.id}">${j?'Quitar justificación':'Justificar'}</button></div>`}).join(''):'<span class="muted">Este alumno no tiene faltas.</span>'}</div>`;
 }
@@ -823,7 +908,7 @@ function cColores(p){
 function cSim(p){
   const rs=rolesDe(p),r=reglas(p);
   return `<form data-form="sim" class="card"><h3 style="margin-bottom:10px">Simulador de notas</h3><div class="muted" style="margin-bottom:8px">Elige los roles de un alumno imaginario y un caso para ver qué nota saldría.</div><div class="fg">${rs.map(x=>`<label style="flex-direction:row;align-items:center;gap:8px;color:var(--ink)"><input type="checkbox" name="rol" value="${x.id}" style="width:auto;min-height:0"> ${esc(x.nombre)}</label>`).join('')}</div>
-  <div class="fg" style="margin-top:12px"><label>Evaluación<select name="ev"><option>1</option><option>2</option><option>3</option></select></label><label>Color medio de los días<select name="col">${COLORES.map(c=>`<option>${c}</option>`).join('')}</select></label><label>Valoración del rol (igual en todos)<select name="vr"><option value="">Sin valorar</option>${COLORES.map(c=>`<option>${c}</option>`).join('')}</select></label><label>Nota de los proyectos<select name="ac"><option value="">Sin proyecto</option>${COLORES.map(c=>`<option>${c}</option>`).join('')}<option value="falta">Falta sin justificar (0)</option><option value="falta_j">Falta justificada</option></select></label><label>Valor si es justificada (opcional)<input type="number" name="avj" min="0" max="10" step="0.1" placeholder="vacío = solo clase"></label><label>Faltas sin justificar<input type="number" name="sj" value="0" min="0"></label><label>Faltas justificadas<input type="number" name="j" value="0" min="0"></label></div>
+  <div class="fg" style="margin-top:12px"><label>Evaluación<select name="ev"><option>1</option><option>2</option><option>3</option></select></label><label>Color medio de los días<select name="col">${COLORES.map(c=>`<option>${c}</option>`).join('')}</select></label><label>Nota del rol, 0 a 10 (igual en todos)<input type="number" name="vr" min="0" max="10" step="1" placeholder="vacío = sin valorar"></label><label>Nota de grupo de los proyectos (0 a 10)<input type="number" name="ac" min="0" max="10" step="1" placeholder="vacío = sin proyecto"></label><label>En los proyectos<select name="aes">${ESTADOS_RES.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></label><label>Nota si es justificada (opcional)<input type="number" name="avj" min="0" max="10" step="0.1" placeholder="vacío = solo clase"></label><label>Faltas sin justificar<input type="number" name="sj" value="0" min="0"></label><label>Faltas justificadas<input type="number" name="j" value="0" min="0"></label></div>
   <div style="margin-top:12px"><button class="btn gold">Calcular</button></div><div id="simres" style="margin-top:14px"></div></form>`;
 }
 /* ---------- acciones ---------- */
@@ -867,11 +952,16 @@ const A={
     const tk=d.fecha+'|'+d.clave+'|'+aid,rd=(nc==='falta'||nc==='falta_j')?null:((m&&Array.isArray(m.roles_dia)&&m.roles_dia.length)?m.roles_dia:((view.rolesTmp&&view.rolesTmp[tk])||rolesPorDefecto(aid,s.evaluacion,d.fecha)));if(view.rolesTmp)delete view.rolesTmp[tk];
     const row={id:m?m.id:uid(),curso_id:p.id,sesion_id:s.id,alumno_id:aid,color:nc,motivo:(nc==='falta_j'||nn)&&m?(m.motivo||''):'',motivos:nn?(eraNn&&Array.isArray(m.motivos)?m.motivos:[]):null,roles_dia:rd,colores_rol:null,motivos_rol:null};DB.marcas.push(row);if(nn&&!eraNn)view.motivo={mid:row.id};render();
     const {error}=await sb.from('aed_marcas').upsert(row,{onConflict:'sesion_id,alumno_id'});if(error)fail(error)},
-  sinclase:async el=>{const p=P(),f=el.dataset.f,k=el.dataset.k||'clase',s=sesDe(p,f,k),n=s?DB.marcas.filter(m=>m.sesion_id===s.id).length:0;
-    if(!confirm(n?`Ese día tiene ${n} marca(s) que se borrarán. ¿Marcarlo como festivo / sin clase?`:'¿Marcar ese día como festivo / sin clase? No contará para la nota.'))return;
-    if(s){if(n){const {error}=await sb.from('aed_marcas').delete().eq('sesion_id',s.id);if(error)return fail(error);DB.marcas=DB.marcas.filter(m=>m.sesion_id!==s.id)}await upd('sesiones',s.id,{sin_clase:true,cerrada:true})}
-    else await ins('sesiones',{curso_id:p.id,fecha:f,clave:k,tipo:'clase',nombre:'',peso:1,evaluacion:evDeSeguro(p,f),cerrada:true,sin_clase:true});
-    view.sel=null;render()},
+  sinclase:async el=>{const p=P(),f=el.dataset.f,k=el.dataset.k||'clase',mot=el.dataset.m||'Otro',s=sesDe(p,f,k),n=s?DB.marcas.filter(m=>m.sesion_id===s.id).length:0;
+    if(n&&!confirm(`Ese día tiene ${n} marca(s) que se borrarán. ¿Marcarlo sin clase (${mot})?`))return;
+    if(s){if(n){const {error}=await sb.from('aed_marcas').delete().eq('sesion_id',s.id);if(error)return fail(error);DB.marcas=DB.marcas.filter(m=>m.sesion_id!==s.id)}await upd('sesiones',s.id,{sin_clase:true,cerrada:true,motivo:mot})}
+    else await ins('sesiones',{curso_id:p.id,fecha:f,clave:k,tipo:'clase',nombre:'',peso:1,evaluacion:evDeSeguro(p,f),cerrada:true,sin_clase:true,motivo:mot});
+    toast('Sin clase: '+mot+'. No cuenta para la nota.');
+    view.sel={fecha:f,clave:k};render()},
+  resatajo:async el=>{const p=P(),x=DB.resultados.find(q=>q.id===el.dataset.id);if(!x)return;const e=DB.proyectos.find(q=>q.id===x.proyecto_id),a=DB.alumnos.find(q=>q.id===x.alumno_id),g=e&&a?valEvento(p,e,a).g:null;
+    if(g===null||g===undefined)return toast('Primero pon la nota del grupo.');
+    await upd('resultados',x.id,{valor_manual:Math.round((el.dataset.k==='mitad'?g/2:el.dataset.k==='70'?g*0.7:g)*10)/10});render()},
+  rolopen:el=>{const st=new Set(view.rolOpen||[]);st.has(el.dataset.id)?st.delete(el.dataset.id):st.add(el.dataset.id);view.rolOpen=[...st];render()},
   convertir:async el=>{const s=sesDe(P(),el.dataset.f,el.dataset.k||'clase');if(s&&await del('sesiones',s.id)){view.sel={fecha:el.dataset.f,clave:el.dataset.k||'clase'};render()}},
   delextra:async el=>{if(!confirm('¿Borrar este día extra y sus marcas?'))return;const s=sesDe(P(),el.dataset.f,el.dataset.k);if(s&&await del('sesiones',s.id)){DB.marcas=DB.marcas.filter(m=>m.sesion_id!==s.id);view.sel=null;render()}},
   fjust:async el=>{const m=DB.marcas.find(x=>x.id===el.dataset.id);if(!m)return;await upd('marcas',m.id,{color:m.color==='falta'?'falta_j':'falta'});render()},
@@ -893,13 +983,6 @@ const A={
   reabrir:async()=>{const p=P(),d=selActual(p,agenda(p));if(d&&d.ses){await setCierreDia(d.ses.id,false);render()}},
   evfin:el=>{view.evFin=+el.dataset.v;render()},
   irfin:el=>{view.tab='dia';view.sub='fineval';view.evFin=+el.dataset.e;view.aid=null;view.from=null;window.scrollTo(0,0);render()},
-  valrol:async el=>{const p=P(),e=+el.dataset.e,alv=DB.alumnos.find(x=>x.id===el.dataset.a);if(alv&&evCerrada(p,e))return toast('Evaluación cerrada: pulsa Reabrir para cambiar una valoración.');
-    const aid=el.dataset.a,rid=el.dataset.r,c=el.dataset.c,cur=DB.valoraciones.find(v=>v.alumno_id===aid&&v.rol_id===rid&&Number(v.evaluacion)===e);
-    if(cur&&cur.color===c){DB.valoraciones=DB.valoraciones.filter(v=>v!==cur);render();const {error}=await sb.from('aed_valoraciones').delete().eq('id',cur.id);if(error)fail(error);return}
-    const nn=c==='naranja'||c==='rojo',eraNn=!!cur&&(cur.color==='naranja'||cur.color==='rojo');
-    const row={id:cur?cur.id:uid(),curso_id:p.id,alumno_id:aid,rol_id:rid,evaluacion:e,color:c,motivos:nn?(eraNn&&Array.isArray(cur.motivos)?cur.motivos:[]):null,comentario:cur?(cur.comentario||''):''};
-    DB.valoraciones=DB.valoraciones.filter(v=>v!==cur);DB.valoraciones.push(row);if(nn&&!eraNn)view.motivo={kind:'val',mid:row.id};render();
-    const {error}=await sb.from('aed_valoraciones').upsert(row,{onConflict:'alumno_id,rol_id,evaluacion'});if(error)fail(error)},
   cerrarval:async()=>{const p=P(),e=view.evFin||evActual(p),dsc=diasSinCerrar(p,e);if(dsc.length)return toast(`No se puede cerrar la ${e}ª evaluación: faltan por cerrar ${dsc.length} día(s) (${dsc.slice(0,6).map(d=>fd(d.fecha).slice(0,5)).join(', ')}${dsc.length>6?'…':''}). Cada día debe estar cerrado o marcado como sin clase.`,9000);const idsG=new Set(alumnosDe(p).map(a=>a.id)),pm=DB.valoraciones.filter(v=>v.curso_id===p.id&&Number(v.evaluacion)===e&&idsG.has(v.alumno_id)&&pendMotivo(v)).length;
     if(pm)return toast(`Falta el motivo en ${pm} valoración(es) en naranja o rojo. La evaluación no se cierra hasta completarlo.`,7000);
     const fv=pendientesVal(p,e);if(!confirm(fv?`Quedan ${fv} rol(es) sin valorar: se calcularán solo con la media diaria. ¿Cerrar la ${e}ª evaluación?`:`¿Cerrar la ${e}ª evaluación? A partir de ahora su nota incluye los proyectos.`))return;
@@ -920,8 +1003,6 @@ const A={
     const ya=rolesDe(p).map(r=>r.nombre),nuevos=rolesIni(p.id).filter(r=>!ya.includes(r.nombre));if(nuevos.length)await ins('roles',nuevos);toast('Roles de partida cargados');render()},
   pdfproy:el=>{const p=P(),e=DB.proyectos.find(x=>x.id===el.dataset.id);if(e)pdfDoc('Reparto - '+e.nombre,htmlProyecto(p,e))},
   delev:async el=>{const id=el.dataset.id;if(confirm('¿Borrar este proyecto con sus grupos y sus notas?')&&await del('proyectos',id)){DB.equipos=DB.equipos.filter(q=>q.proyecto_id!==id);DB.resultados=DB.resultados.filter(q=>q.proyecto_id!==id);render()}},
-  pcolor:async el=>{const e=DB.proyectos.find(x=>x.id===el.dataset.id);if(!e)return;await upd('proyectos',e.id,{color:e.color===el.dataset.c?null:el.dataset.c});render()},
-  eqcolor:async el=>{const q=DB.equipos.find(x=>x.id===el.dataset.id);if(!q)return;await upd('equipos',q.id,{color:q.color===el.dataset.c?null:el.dataset.c});render()},
   deleq:async el=>{const id=el.dataset.id,q=DB.equipos.find(x=>x.id===id);if(!q||!confirm('¿Quitar el grupo «'+q.nombre+'»? Sus alumnos se quedan sin grupo y con la nota general.'))return;if(await del('equipos',id)){DB.resultados.forEach(x=>{if(x.equipo_id===id)x.equipo_id=null});render()}},
   ficha:(el,e)=>{e.preventDefault();if(!view.aid)view.from={tab:view.tab,sub:view.sub,conf:view.conf,sel:view.sel,evTab:view.evTab,evRoles:view.evRoles,y:window.scrollY};view.aid=el.dataset.id;view.buscar=false;view.panel=null;view.rolSel=null;modoAlumno=false;if(!['eval','alumnos'].includes(view.tab))view.tab='alumnos';view.go=el.dataset.go||null;window.scrollTo(0,0);render()},
   back:()=>{const f=view.from;view.aid=null;view.from=null;modoAlumno=false;if(f){Object.assign(view,f);render();window.scrollTo(0,f.y||0)}else render()},
@@ -969,11 +1050,12 @@ const C={
   motamb:async el=>{const m=[...reglas(P()).motivos],i=+el.dataset.i;m[i]={...m[i],a:el.value};await guardaR({motivos:m})},
   resest:async el=>{const p=P(),eid=el.dataset.e,aid=el.dataset.a,est=el.value,cur=DB.resultados.find(x=>x.proyecto_id===eid&&x.alumno_id===aid);
     if(est==='participa'&&!(cur&&cur.equipo_id)){if(cur){DB.resultados=DB.resultados.filter(x=>x!==cur);render();const {error}=await sb.from(TBL.resultados).delete().eq('id',cur.id);if(error)fail(error)}return}
-    const row={id:cur?cur.id:uid(),curso_id:p.id,proyecto_id:eid,alumno_id:aid,estado:est,valor_manual:est==='falta_j'&&cur?cur.valor_manual:null,equipo_id:cur?cur.equipo_id:null};
+    if(evCerrada(p,Number((DB.proyectos.find(x=>x.id===eid)||{}).evaluacion))){toast('Evaluación cerrada: reábrela para cambiarlo.');return render()}
+    const row={id:cur?cur.id:uid(),curso_id:p.id,proyecto_id:eid,alumno_id:aid,estado:est,valor_manual:est==='falta_j'&&cur?cur.valor_manual:null,equipo_id:cur?cur.equipo_id:null,motivo:cur&&cur.estado===est?(cur.motivo||''):''};
     DB.resultados=DB.resultados.filter(x=>x!==cur);DB.resultados.push(row);render();const {error}=await sb.from(TBL.resultados).upsert(row,{onConflict:'proyecto_id,alumno_id'});if(error)fail(error)},
   reseq:async el=>{const p=P(),eid=el.dataset.e,aid=el.dataset.a,eq=el.value||null,cur=DB.resultados.find(x=>x.proyecto_id===eid&&x.alumno_id===aid);
     if(!eq&&(!cur||cur.estado==='participa')){if(cur){DB.resultados=DB.resultados.filter(x=>x!==cur);render();const {error}=await sb.from(TBL.resultados).delete().eq('id',cur.id);if(error)fail(error)}return}
-    const row={id:cur?cur.id:uid(),curso_id:p.id,proyecto_id:eid,alumno_id:aid,estado:cur?cur.estado:'participa',valor_manual:cur?cur.valor_manual:null,equipo_id:eq};
+    const row={id:cur?cur.id:uid(),curso_id:p.id,proyecto_id:eid,alumno_id:aid,estado:cur?cur.estado:'participa',valor_manual:cur?cur.valor_manual:null,equipo_id:eq,motivo:cur?(cur.motivo||''):''};
     DB.resultados=DB.resultados.filter(x=>x!==cur);DB.resultados.push(row);render();const {error}=await sb.from(TBL.resultados).upsert(row,{onConflict:'proyecto_id,alumno_id'});if(error)fail(error)},
   archsel:el=>{const a=new Set(view.archSel||[]);el.checked?a.add(el.dataset.id):a.delete(el.dataset.id);view.archSel=[...a];render()},
   eqal:el=>{const sel={value:el.checked?el.dataset.q:'',dataset:{e:el.dataset.e,a:el.dataset.a}};
@@ -985,7 +1067,26 @@ const C={
     if(f==='nombre'){v=v.trim();if(!v)return render()}else if(f==='evaluacion')v=+v;else if(f==='peso')v=num(v)||1;else if(f==='fecha')v=v||null;else if(f==='enlace'){const t=v.trim();v=t?urlOk(t):'';if(t&&!v)return toast('Ese enlace no parece válido')}else v=v.trim();
     if(await upd('proyectos',el.dataset.id,{[f]:v})){toast('Guardado');render()}},
   eqnom:async el=>{const n=el.value.trim();if(n)await upd('equipos',el.dataset.id,{nombre:n});render()},
-  resval:async el=>{const x=DB.resultados.find(q=>q.id===el.dataset.id);if(x){await upd('resultados',x.id,{valor_manual:el.value===''?null:num(el.value)});render()}},
+  resval:async el=>{const x=DB.resultados.find(q=>q.id===el.dataset.id);if(!x)return;const t=String(el.value).trim().replace(',','.'),n=Number(t);if(t!==''&&!Number.isFinite(n))return render();await upd('resultados',x.id,{valor_manual:t===''?null:Math.round(Math.max(0,Math.min(10,n))*10)/10});render()},
+  /* nota de 0 a 10 de un rol en una evaluación (la misma en Evaluar y en Fin de evaluación) */
+  notarol:async el=>{const p=P(),e=+el.dataset.e,aid=el.dataset.a,rid=el.dataset.r;
+    if(evCerrada(p,e)){toast('Evaluación cerrada: pulsa Reabrir para cambiar una nota.');return render()}
+    const n=parseNota(el.value),cur=DB.valoraciones.find(v=>v.alumno_id===aid&&v.rol_id===rid&&Number(v.evaluacion)===e);
+    if(Number.isNaN(n))return render();
+    if(n===''){if(cur){DB.valoraciones=DB.valoraciones.filter(v=>v!==cur);render();const {error}=await sb.from('aed_valoraciones').delete().eq('id',cur.id);if(error)fail(error)}return render()}
+    if(cur&&Number(cur.nota)===n&&cur.nota!==null&&cur.nota!==undefined)return render();
+    const c=colorDeNota(n),nn=c==='naranja'||c==='rojo',eraNn=!!cur&&(cur.color==='naranja'||cur.color==='rojo');
+    const row={id:cur?cur.id:uid(),curso_id:p.id,alumno_id:aid,rol_id:rid,evaluacion:e,color:c,nota:n,motivos:nn?(eraNn&&Array.isArray(cur.motivos)?cur.motivos:[]):null,comentario:cur?(cur.comentario||''):''};
+    DB.valoraciones=DB.valoraciones.filter(v=>v!==cur);DB.valoraciones.push(row);if(nn&&!eraNn)view.motivo={kind:'val',mid:row.id};render();
+    const {error}=await sb.from('aed_valoraciones').upsert(row,{onConflict:'alumno_id,rol_id,evaluacion'});if(error)fail(error)},
+  /* nota general del proyecto (toda la clase) y nota de un grupo: se escriben en cualquier alumno y valen para todos */
+  notaproy:async el=>{const e=DB.proyectos.find(x=>x.id===el.dataset.id);if(!e)return;await guardaNota('proyectos',e,el,Number(e.evaluacion))},
+  notaeq:async el=>{const q=DB.equipos.find(x=>x.id===el.dataset.id),e=q&&DB.proyectos.find(x=>x.id===q.proyecto_id);if(!q)return;await guardaNota('equipos',q,el,e?Number(e.evaluacion):0)},
+  resmot:async el=>{const x=DB.resultados.find(q=>q.id===el.dataset.id);if(!x)return;const m=el.value.trim();if(m===(x.motivo||''))return;await upd('resultados',x.id,{motivo:m});render()},
+  sinmot:async el=>{if(!el.value)return;const m=el.value;el.value='';await A.sinclase({dataset:{f:el.dataset.f,k:el.dataset.k,m}})},
+  sinmotcambia:async el=>{const s=DB.sesiones.find(x=>x.id===el.dataset.id);if(s){await upd('sesiones',s.id,{motivo:el.value});render()}},
+  noeval:async el=>{const p=P(),f=el.dataset.f,k=el.dataset.k||'clase';let s=sesDe(p,f,k);
+    if(!s){view.sel={fecha:f,clave:k};s=await sesionSel(p)}if(!s)return render();if(await upd('sesiones',s.id,{no_eval:el.checked}))toast(el.checked?'Día no evaluable: no cuenta para nadie':'El día vuelve a contar');render()},
   comval:async el=>{const kd=MK[el.dataset.k||'val'],v=kd.arr().find(q=>q.id===el.dataset.id);if(v)await upd(kd.t,v.id,{comentario:el.value})},
   adapt:async el=>{await upd('asignaciones',el.dataset.id,{valor_adaptado:el.value===''?null:num(el.value)});render()},
   rolf:async el=>{await upd('roles',el.dataset.id,{[el.dataset.f]:el.dataset.f==='nombre'?el.value:num(el.value)})},
@@ -1022,10 +1123,10 @@ const F={
     if(await upd('cursos',p.id,{reglas:{...(p.reglas||{}),...nr}})){toast('Reglas guardadas');render()}},
   sim:(d,f)=>{const p=P(),r=reglas(p),ev=+d.ev,ids=[...f.querySelectorAll('input[name=rol]:checked')].map(x=>x.value);
     const media=Number(r.rubrica[d.col]),m10=media/10,pd=r.peso_diaria/100,pr=1-pd,base=ids.reduce((t,id)=>t+Number((DB.roles.find(q=>q.id===id)||{})['v'+ev]||0),0);
-    const fr=d.vr?(pd*m10+pr*Number(r.rubrica[d.vr])/10):m10,pen=num(d.sj)*r.falta_sj_resta+penalJust(num(d.j),r),real=Math.max(0,base*fr-pen),clase=Math.min(10,real);
-    let act=null;if(d.ac==='falta')act=0;else if(d.ac==='falta_j')act=(d.avj===''||d.avj===undefined)?null:num(d.avj);else if(d.ac)act=Number(r.rubrica[d.ac]);
+    const vrN=parseNota(d.vr),acN=parseNota(d.ac),fr=typeof vrN==='number'&&!Number.isNaN(vrN)?(pd*m10+pr*vrN/10):m10,pen=num(d.sj)*r.falta_sj_resta+penalJust(num(d.j),r),real=Math.max(0,base*fr-pen),clase=Math.min(10,real);
+    const hayAc=typeof acN==='number'&&!Number.isNaN(acN);let act=null;if(d.aes==='falta')act=0;else if(d.aes==='falta_j')act=(d.avj===''||d.avj===undefined)?null:Math.max(0,Math.min(10,num(d.avj)));else if(hayAc)act=d.aes==='penalizado'?acN/2:acN;
     const wA=r.peso_actuacion/100,nota=act===null?clase:Math.min(10,(1-wA)*clase+wA*act);
-    $('#simres').innerHTML=`<div class="card"><div class="muted">Valor de los roles: ${fmt(base)} · media diaria ${media} · valoración del rol ${d.vr?r.rubrica[d.vr]:'sin valorar'} · resta por faltas ${fmt(pen)}</div><div class="muted" style="margin-top:6px">Clase: <b>${fmt(clase)}</b>${real>10?' (trabajo real '+fmt(real)+')':''}${act!==null?` · Actuación: <b>${fmt(act)}</b> (${r.peso_actuacion} %)`:''}</div><div class="big">${fmt(nota)}</div><div class="muted">${act!==null?'Nota de la evaluación ya cerrada.':'Sin actuación: la nota es solo de clase.'}</div></div>`},
+    $('#simres').innerHTML=`<div class="card"><div class="muted">Valor de los roles: ${fmt(base)} · media diaria ${media} · nota del rol ${typeof vrN==='number'&&!Number.isNaN(vrN)?vrN:'sin valorar'} · resta por faltas ${fmt(pen)}</div><div class="muted" style="margin-top:6px">Clase: <b>${fmt(clase)}</b>${real>10?' (trabajo real '+fmt(real)+')':''}${act!==null?` · Actuación: <b>${fmt(act)}</b> (${r.peso_actuacion} %)`:''}</div><div class="big">${fmt(nota)}</div><div class="muted">${act!==null?'Nota de la evaluación ya cerrada.':'Sin actuación: la nota es solo de clase.'}</div></div>`},
   derivar:async d=>{const p=P();const r=await ins('cursos',{nombre:limpia(d.nombre),grupos:(d.grupos||'').trim(),estado:'activo',reglas:p.reglas||{},horario:{horas:horarioDe(p).horas},origen_id:p.id});if(!r)return;const np=r[0];
     await ins('roles',rolesDe(p).map(x=>({curso_id:np.id,nombre:x.nombre,bloque:x.bloque,v1:x.v1,v2:x.v2,v3:x.v3,es_libre:x.es_libre,orden:x.orden})));
     await ins('proyectos',proysIni(np.id));view={...view,pid:np.id,tab:'conf',conf:'datos',aid:null};toast('Curso creado. Pon sus fechas y su horario, y añade los alumnos.');render()},
@@ -1033,9 +1134,9 @@ const F={
 const LENTAS=new Set(['rolesini','proyini','delarch','delp','delev','deleq','delal','arch','cerrar','cerrarval','reabrirval']),ENCURSO=new Set();
 /* ---------- deshacer ---------- */
 let UNDO=null;
-const UNDO_ACTS={mark:['marcas','sesiones'],roldia:['marcas'],rolcolor:['marcas'],valrol:['valoraciones'],cerrar:['sesiones'],reabrir:['sesiones'],sinclase:['marcas','sesiones'],cerrarval:['cierres'],reabrirval:['cierres'],pcolor:['proyectos'],eqcolor:['equipos'],fjust:['marcas']};
-const UNDO_CHG={resest:['resultados'],reseq:['resultados'],resval:['resultados'],eqal:['resultados']};
-const UNDO_TXT={mark:'Marca cambiada',roldia:'Rol del día cambiado',rolcolor:'Color del rol cambiado',valrol:'Valoración del rol cambiada',cerrar:'Día cerrado',reabrir:'Día reabierto',sinclase:'Día marcado sin clase',cerrarval:'Evaluación cerrada',reabrirval:'Evaluación reabierta',pcolor:'Nota del proyecto cambiada',eqcolor:'Nota del grupo cambiada',fjust:'Falta cambiada',resest:'Nota individual cambiada',reseq:'Alumno cambiado de grupo',resval:'Valor de la falta cambiado',eqal:'Alumno cambiado de grupo'};
+const UNDO_ACTS={mark:['marcas','sesiones'],roldia:['marcas'],rolcolor:['marcas'],cerrar:['sesiones'],reabrir:['sesiones'],sinclase:['marcas','sesiones'],cerrarval:['cierres'],reabrirval:['cierres'],fjust:['marcas'],resatajo:['resultados'],convertir:['sesiones']};
+const UNDO_CHG={resest:['resultados'],reseq:['resultados'],resval:['resultados'],eqal:['resultados'],notarol:['valoraciones'],notaproy:['proyectos'],notaeq:['equipos'],resmot:['resultados'],sinmot:['marcas','sesiones'],sinmotcambia:['sesiones'],noeval:['sesiones']};
+const UNDO_TXT={mark:'Marca cambiada',roldia:'Rol del día cambiado',rolcolor:'Color del rol cambiado',cerrar:'Día cerrado',reabrir:'Día reabierto',sinclase:'Día marcado sin clase',cerrarval:'Evaluación cerrada',reabrirval:'Evaluación reabierta',fjust:'Falta cambiada',resest:'Excepción del proyecto cambiada',notarol:'Nota del rol cambiada',notaproy:'Nota del proyecto cambiada',notaeq:'Nota del grupo cambiada',resmot:'Motivo cambiado',resatajo:'Nota de la falta justificada cambiada',sinmot:'Día marcado sin clase',sinmotcambia:'Motivo del día cambiado',noeval:'Día no evaluable cambiado',convertir:'Vuelve a ser día de clase',reseq:'Alumno cambiado de grupo',resval:'Valor de la falta cambiado',eqal:'Alumno cambiado de grupo'};
 const clona=x=>JSON.parse(JSON.stringify(x));
 async function conUndo(nombre,keys,fn){const antes={};keys.forEach(k=>antes[k]=clona(DB[k]));const r=await fn();if(keys.some(k=>JSON.stringify(DB[k])!==JSON.stringify(antes[k])))ofrecerUndo(nombre,antes);return r}
 function ofrecerUndo(nombre,antes){UNDO={nombre,antes};let u=document.getElementById('undo');if(!u){u=document.createElement('div');u.id='undo';u.setAttribute('role','status');document.body.appendChild(u)}
@@ -1044,13 +1145,13 @@ async function deshacer(){
   if(!UNDO)return;const u=UNDO;UNDO=null;const el=document.getElementById('undo');if(el)el.style.display='none';
   const orden=['marcas','valoraciones','resultados','equipos','proyectos','cierres','sesiones'],keys=Object.keys(u.antes).sort((a,b)=>orden.indexOf(a)-orden.indexOf(b));
   const quitar=async k=>{const ids=new Set(u.antes[k].map(r=>r.id));for(const r of DB[k].filter(r=>!ids.has(r.id))){const {error}=await sb.from(TBL[k]).delete().eq('id',r.id);if(error)fail(error)}};
-  const poner=async k=>{const ahora=new Map(DB[k].map(r=>[r.id,r]));for(const r of u.antes[k]){const x=ahora.get(r.id);if(!x){const {error}=await sb.from(TBL[k]).upsert(r);if(error)fail(error)}else if(JSON.stringify(x)!==JSON.stringify(r)){const {id,owner_id,...resto}=r;const {error}=await sb.from(TBL[k]).update(resto).eq('id',r.id);if(error)fail(error)}}};
+  const poner=async k=>{const ahora=new Map(DB[k].map(r=>[r.id,r]));for(const r of u.antes[k]){const x=ahora.get(r.id);if(!x){const {error}=await sb.from(TBL[k]).upsert(r);if(error)fail(error)}else if(JSON.stringify(x)!==JSON.stringify(r)){const {id,owner_id,...resto}=r;Object.keys(x).forEach(c=>{if(!(c in r)&&c!=='owner_id')resto[c]=null});const {error}=await sb.from(TBL[k]).update(resto).eq('id',r.id);if(error)fail(error)}}};
   for(const k of keys)await quitar(k);for(const k of [...keys].reverse())await poner(k);
   keys.forEach(k=>DB[k]=clona(u.antes[k]));view.motivo=null;render();toast('Deshecho')}
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const k=el.dataset.act;if(k==='deshacer'){deshacer();return}if(!A[k])return;if(el.tagName==='A')e.preventDefault();
   const run=()=>{const ks=UNDO_ACTS[k];return ks?conUndo(k,ks,()=>A[k](el,e)):A[k](el,e)};
   if(!LENTAS.has(k))return run();if(ENCURSO.has(k))return;ENCURSO.add(k);Promise.resolve(run()).finally(()=>ENCURSO.delete(k))});
-document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');if(!el||!C[el.dataset.chg])return;const n=el.dataset.chg,ks=UNDO_CHG[n];if(ks)conUndo(n,ks,()=>C[n](el));else C[n](el)});
+document.addEventListener('change',e=>{const el=e.target.closest('[data-chg]');if(!el||!C[el.dataset.chg])return;const n=el.dataset.chg,ks=UNDO_CHG[n];DIFERIR=true;try{if(ks)conUndo(n,ks,()=>C[n](el));else C[n](el)}finally{DIFERIR=false}});
 let OCUPADO=false;
 document.addEventListener('submit',async e=>{const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();if(OCUPADO)return;OCUPADO=true;
   const b=f.querySelector('button:not([type=button])');if(b){b.disabled=true;b.style.opacity='.55'}
