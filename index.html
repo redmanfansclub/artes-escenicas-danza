@@ -322,7 +322,15 @@ const alumnosDe=p=>DB.alumnos.filter(a=>a.curso_id===p.id).sort(ordAl);
 const cerrDia=s=>!!(s&&s.cerrada);
 const setCierreDia=(sid,val)=>upd('sesiones',sid,{cerrada:val});
 const limpia=s=>String(s||'').replace(/["“”«»]/g,'').trim();
-function parseAl(l){const m=l.match(/^\s*(\d+)[\s.\-;\t]+(.+)$/),num=m?+m[1]:null,r=(m?m[2]:l).split(/[;\t]/).map(x=>x.trim());return {numero:num,nombre:tit(r[0]||''),grupo:r[1]||''}}
+/* Separa el nombre de lo que viene detrás en los listados del centro: «ABELLÁN SIMÓN, CARLA E3D E3DDI F R».
+   Los nombres no llevan cifras, así que la primera palabra con una cifra es el código del grupo (E3D, E4B, B1A…);
+   se guarda ese código y lo que va detrás (subgrupos, optativas…) se descarta. */
+function separaGrupo(t){const tk=String(t||'').trim().split(/\s+/).filter(Boolean),i=tk.findIndex(x=>/\d/.test(x));
+  if(i<1)return {nombre:tk.join(' '),grupo:''};return {nombre:tk.slice(0,i).join(' ').replace(/[;,]$/,''),grupo:tk[i].replace(/[.,;]+$/,'').toUpperCase()}}
+function parseAl(l){const m=l.match(/^\s*(\d+)[\s.\-;\t]+(.+)$/),num=m?+m[1]:null,r=(m?m[2]:l).split(/[;\t]/).map(x=>x.trim()).filter(Boolean);
+  const sg=separaGrupo(r[0]||'');let grupo=sg.grupo;
+  if(!grupo&&r[1]){const g=r[1];grupo=/[ºª]/.test(g)?g:(g.split(/\s+/).find(x=>/\d/.test(x))||g.split(/\s+/)[0]||'');if(!/[ºª]/.test(grupo))grupo=grupo.toUpperCase()}
+  return {numero:num,nombre:tit(sg.nombre),grupo}}
 const nAl=a=>(numDe(a)?numDe(a)+'. ':'')+esc(nomDe(a));
 const rolesDe=p=>DB.roles.filter(r=>r.curso_id===p.id).sort((x,y)=>x.orden-y.orden);
 function toast(m,ms=3500){const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(t._t);t._t=setTimeout(()=>t.style.display='none',ms)}
@@ -867,8 +875,8 @@ const dlGrupos=p=>`<datalist id="grupos-dl">${[...new Set(alumnosDe(p).map(a=>a.
 function cAlumnos(p){
   const als=alumnosDe(p);
   return `${dlGrupos(p)}<div class="grid2"><form data-form="alumno" class="card"><h3 style="font-size:18px">Añadir uno</h3><div class="fg"><label>Nº de lista<input type="number" name="numero" min="1"></label><label>Grupo<input name="grupo" placeholder="3º A" list="grupos-dl"></label></div><label>Nombre completo<input name="nombre" required></label><div><button class="btn gold">Añadir</button></div></form>
-  <form data-form="importar" class="card"><h3 style="font-size:18px">Pegar una lista</h3><label>Grupo de estos alumnos (si la línea no lo trae)<input name="grupo" placeholder="3º B" list="grupos-dl"></label><label>Un alumno por línea. Puede empezar por su número y llevar el grupo tras un punto y coma: 1 ABELLÁN LÓPEZ, ELSA; 3º B<textarea name="lista" rows="5"></textarea></label><div class="row"><button class="btn gold">Importar</button><button type="button" class="btn" data-act="normalizar">Normalizar los ya guardados</button></div></form></div>
-  <div class="card scroll"><table><tr><th>Alumno/a (${als.length})</th><th>Grupo</th><th></th></tr>${als.map(a=>`<tr><td>${nAl(a)}</td><td><input value="${esc(a.grupo||'')}" data-chg="algrupo" data-id="${a.id}" list="grupos-dl" style="width:120px" aria-label="Grupo"></td><td><button class="btn sm red" data-act="delal" data-id="${a.id}">Borrar</button></td></tr>`).join('')}</table></div>`;
+  <form data-form="importar" class="card"><h3 style="font-size:18px">Pegar una lista</h3><label>Grupo de estos alumnos (si la línea no lo trae)<input name="grupo" placeholder="3º B" list="grupos-dl"></label><label>Un alumno por línea, copiado del listado del centro o escrito: 1 ABELLÁN LÓPEZ, ELSA E3B o 1 ABELLÁN LÓPEZ, ELSA; 3º B. Si detrás del nombre vienen varios códigos (E3D E3DDI F R…), se guarda solo el primero, el del grupo.<textarea name="lista" rows="5"></textarea></label><div class="row"><button class="btn gold">Importar</button><button type="button" class="btn" data-act="normalizar">Limpiar lista</button></div><div class="muted" style="font-size:12.5px">«Limpiar lista» arregla de golpe los alumnos ya guardados: quita los textos innecesarios que vienen detrás del nombre (E3DDI, F, R…), deja el código del grupo en su casilla, pasa el número a la suya y quita las mayúsculas. No borra a nadie ni cambia notas.</div></form></div>
+  <div class="card scroll"><table><tr><th>Alumno/a (${als.length})</th><th>Grupo</th><th></th></tr>${als.map(a=>view.editAl===a.id?`<tr class="edal"><td colspan="3"><form data-form="edital" class="fg" style="align-items:end"><label style="max-width:90px">Nº<input type="number" min="1" name="numero" value="${numDe(a)??''}"></label><label style="flex:3;min-width:220px">Apellidos, nombre<input name="nombre" value="${esc(nomDe(a))}" required></label><label style="max-width:130px">Grupo<input name="grupo" value="${esc(a.grupo||'')}" list="grupos-dl" placeholder="E3D"></label><div class="row" style="gap:6px"><button class="btn gold sm">Guardar</button><button type="button" class="btn sm" data-act="edal" data-id="">Cancelar</button></div></form><div class="muted" style="font-size:12px;margin-top:4px">Es el mismo alumno: sus notas, faltas, roles y proyectos no cambian. Puedes poner cómo le gusta que le llamen, por ejemplo «Abellán Simón, Carla (Carle)».</div></td></tr>`:`<tr><td>${nAl(a)}</td><td>${a.grupo?esc(a.grupo):'<span class="chip y">sin grupo</span>'}</td><td><div class="row" style="gap:6px;flex-wrap:nowrap;justify-content:flex-end"><button class="ib" data-act="edal" data-id="${a.id}" aria-label="Editar alumno" title="Editar nombre, número o grupo">${IC.edit}</button><button class="btn sm red" data-act="delal" data-id="${a.id}">Borrar</button></div></td></tr>`).join('')}</table></div>`;
 }
 const evChecks=x=>`<span class="evck">Cuenta en ${[1,2,3].map(e=>`<label><input type="checkbox" ${asgEvs(x).includes(e)?'checked':''} data-chg="evasg" data-id="${x.id}" data-e="${e}">${e}ª</label>`).join('')}</span>`;
 function cReparto(p){
@@ -933,8 +941,10 @@ const A={
   stfil:el=>{view.stEv=el.dataset.v;render()},
   tema:()=>{const d=!document.body.classList.contains('dark');document.body.classList.toggle('dark',d);localStorage.setItem('aed_theme',d?'d':'l');render()},
   delnota:async el=>{if(confirm('¿Borrar esta anotación?')){await del('notas',el.dataset.id);render()}},
-  normalizar:async()=>{const p=P(),cambios=[];alumnosDe(p).forEach(a=>{const m=a.nombre.match(/^\s*(\d+)[\s.\-]+(.+)$/),nombre=tit(m?m[2]:a.nombre),numero=m?+m[1]:(a.numero??null);if(nombre!==a.nombre||numero!==(a.numero??null))cambios.push([a.id,{nombre,numero}])});
-    if(!cambios.length)return toast('Ya está todo normalizado.');if(!confirm(`Se normalizarán ${cambios.length} alumno(s): el número pasa a su casilla y el nombre a minúsculas con inicial. ¿Continuar?`))return;
+  edal:el=>{view.editAl=el.dataset.id||null;render()},
+  normalizar:async()=>{const p=P(),cambios=[];alumnosDe(p).forEach(a=>{const m=a.nombre.match(/^\s*(\d+)[\s.\-]+(.+)$/),sg=separaGrupo(m?m[2]:a.nombre),nombre=tit(sg.nombre),numero=m?+m[1]:(a.numero??null),grupo=(a.grupo||'').trim()||sg.grupo;
+      if(nombre!==a.nombre||numero!==(a.numero??null)||grupo!==(a.grupo||''))cambios.push([a.id,{nombre,numero,grupo}])});
+    if(!cambios.length)return toast('Ya está todo limpio.');if(!confirm(`Se limpiarán ${cambios.length} alumno(s): el número pasa a su casilla, el nombre queda en minúsculas con inicial y se quitan los códigos de detrás del nombre (el primero, el del grupo, pasa a la casilla Grupo si está vacía). ¿Continuar?`))return;
     await Promise.all(cambios.map(([id,pt])=>upd('alumnos',id,pt)));toast('Listo');render()},
   tab:el=>{avisoSinRol();view.tab=el.dataset.v;view.aid=null;view.from=null;view.cerrando=false;view.evTab=null;view.rolSel=null;view.panel=null;render()},
   sub:el=>{view.sub=el.dataset.v;view.rolSel=null;render()},
@@ -1056,7 +1066,6 @@ const A={
 };
 const C={
   motivo:async el=>{const kd=MK[el.dataset.k||'marca'],m=kd.arr().find(x=>x.id===el.dataset.id);if(m)await upd(kd.t,m.id,{motivo:el.value})},
-  algrupo:async el=>{if(await upd('alumnos',el.dataset.id,{grupo:el.value.trim()}))toast('Grupo guardado')},
   motnom:async el=>{const m=[...reglas(P()).motivos],i=+el.dataset.i;m[i]={...m[i],n:el.value.trim()||m[i].n};await guardaR({motivos:m})},
   motamb:async el=>{const m=[...reglas(P()).motivos],i=+el.dataset.i;m[i]={...m[i],a:el.value};await guardaR({motivos:m})},
   resest:async el=>{const p=P(),eid=el.dataset.e,aid=el.dataset.a,est=el.value,cur=DB.resultados.find(x=>x.proyecto_id===eid&&x.alumno_id===aid);
@@ -1125,9 +1134,15 @@ const F={
   datos:async d=>{if(await upd('cursos',view.pid,{nombre:limpia(d.nombre),grupos:(d.grupos||'').trim(),fecha_inicio:d.fecha_inicio||null,fecha_fin:d.fecha_fin||null,notas:d.notas})){toast('Guardado');render()}},
   proyecto:async d=>{if(await ins('proyectos',{curso_id:view.pid,nombre:d.nombre.trim(),tipo:d.tipo,evaluacion:+d.evaluacion,fecha:d.fecha||null,sede:d.sede||'',peso:num(d.peso)||1,color:null})){toast('Proyecto creado');render()}},
   equipo:async d=>{const n=String(d.nombre||'').trim();if(!n)return;if(await ins('equipos',{curso_id:view.pid,proyecto_id:d.pid,nombre:n,color:null,orden:DB.equipos.filter(q=>q.proyecto_id===d.pid).length})){render()}},
-  alumno:async d=>{if(await ins('alumnos',{curso_id:view.pid,numero:d.numero?+d.numero:null,nombre:tit(d.nombre),grupo:(d.grupo||'').trim()})){render()}},
+  alumno:async d=>{const sg=separaGrupo(d.nombre);if(await ins('alumnos',{curso_id:view.pid,numero:d.numero?+d.numero:null,nombre:tit(sg.nombre),grupo:(d.grupo||'').trim()||sg.grupo})){render()}},
+  /* editar un alumno ya guardado: mismo registro, así que no se pierde nada */
+  edital:async d=>{const a=DB.alumnos.find(x=>x.id===view.editAl);if(!a)return;const nombre=String(d.nombre||'').trim().replace(/\s+/g,' ');if(!nombre)return toast('Escribe el nombre.');
+    if(await upd('alumnos',a.id,{nombre:tit(nombre),numero:d.numero?+d.numero:null,grupo:String(d.grupo||'').trim()})){view.editAl=null;toast('Alumno guardado');render()}},
   nota:async d=>{if(await ins('notas',{curso_id:view.pid,alumno_id:view.aid,fecha:d.fecha||hoy(),texto:d.texto.trim()})){render()}},
-  importar:async d=>{const ya=new Set(DB.alumnos.filter(a=>a.curso_id===view.pid).map(a=>nomDe(a).toLowerCase()));const rows=[];String(d.lista||'').split(/\r?\n/).forEach(l=>{const r=parseAl(l);if(r.nombre&&!ya.has(r.nombre.toLowerCase())){ya.add(r.nombre.toLowerCase());rows.push({curso_id:view.pid,...r,grupo:r.grupo||(d.grupo||'').trim()})}});if(!rows.length)return toast('No hay alumnos nuevos.');if(await ins('alumnos',rows)){toast(rows.length+' alumno(s) importados');render()}},
+  importar:async d=>{const ya=new Set(DB.alumnos.filter(a=>a.curso_id===view.pid).map(a=>nomDe(a).toLowerCase()));const rows=[];let gDef=(d.grupo||'').trim();String(d.lista||'').split(/\r?\n/).forEach(l=>{const r=parseAl(l);if(r.nombre&&!ya.has(r.nombre.toLowerCase())){ya.add(r.nombre.toLowerCase());rows.push({curso_id:view.pid,...r})}});if(!rows.length)return toast('No hay alumnos nuevos.');
+    /* si alguna línea no trae el grupo y no se ha escrito arriba, se pregunta */
+    const sinG=rows.filter(r=>!r.grupo).length;if(sinG&&!gDef){const g=prompt(`${sinG} alumno(s) no traen el código de su grupo. Escribe su grupo (por ejemplo E3D o 3º B) o déjalo vacío para ponerlo después:`,'');if(g===null)return;gDef=g.trim()}
+    rows.forEach(r=>{if(!r.grupo)r.grupo=gDef});if(await ins('alumnos',rows)){toast(rows.length+' alumno(s) importados');render()}},
   rol:async d=>{const v=0,rs=rolesDe(P());if(await ins('roles',{curso_id:view.pid,nombre:d.nombre,bloque:d.bloque||'',v1:v,v2:v,v3:v,es_libre:true,orden:rs.length,nota_max:d.max5?5:10})){render()}},
   manual:async d=>{if(await upd('alumnos',view.aid,{nota_manual:d.nota_manual===''?null:num(d.nota_manual),comentario_manual:d.comentario_manual,notas_privadas:d.notas_privadas})){toast('Guardado');render()}},
   reglas:async d=>{const p=P(),r=reglas(p);const rub={};COLORES.forEach(c=>{rub[c]=num(d['rub_'+c])});
